@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - working
   pull_request:
 
 permissions:
