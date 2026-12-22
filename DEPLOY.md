@@ -1,0 +1,74 @@
+# Deploying with Coolify
+
+One container (nginx + PHP-FPM) built from the `Dockerfile`, plus a MySQL database.
+
+## 1. Before you start
+
+- Push the project to a **private** GitHub repository.
+- Point the DNS `A` record of `coachhirehub.co.uk` (and `www`) to the VPS IP address.
+- Create an application key on your computer and keep it: `php artisan key:generate --show`
+
+## 2. Database
+
+In Coolify: **+ New → Database → MySQL**, then Start. Note the internal host name,
+database name, user and password shown on its page. Turn on scheduled backups there.
+
+## 3. Application
+
+**+ New → Private Repository**, choose the repo and branch, then set:
+
+| Setting       | Value                        |
+| ------------- | ---------------------------- |
+| Build Pack    | Dockerfile                   |
+| Ports Exposes | `8080`                       |
+| Domains       | `https://coachhirehub.co.uk` |
+
+**Persistent Storage:** add a volume with destination path `/var/www/html/storage/app`
+(uploaded logos live there).
+
+## 4. Environment variables
+
+```dotenv
+APP_NAME="Coach Hire Hub"
+APP_KEY=base64:...            # from step 1, never change it later
+APP_URL=https://coachhirehub.co.uk
+
+DB_CONNECTION=mysql
+DB_HOST=                      # internal host of the Coolify database
+DB_PORT=3306
+DB_DATABASE=
+DB_USERNAME=
+DB_PASSWORD=
+
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.hostinger.com  # or your mail provider
+MAIL_PORT=465
+MAIL_SCHEME=smtps
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_FROM_ADDRESS=            # a mailbox on your domain
+
+GOOGLE_MAPS_API_KEY=          # Geocoding API, restricted to the VPS IP
+```
+
+The image already sets `APP_ENV=production`, `APP_DEBUG=false`, `LOG_CHANNEL=stderr`,
+server-side rendering off, and runs the migrations on every start.
+
+## 5. Deploy and create the admin
+
+Press **Deploy**. When it is healthy, open the application's **Terminal** tab and run:
+
+```sh
+php artisan app:make-admin you@example.com
+```
+
+It asks for a name and a password (at least 12 characters with upper and lower case,
+numbers and symbols). Then log in at `/login` and set the WhatsApp number under
+Application settings.
+
+## 6. Check after deploying
+
+- `/up` answers 200.
+- Send a test journey and a test operator sign-up, then approve the operator and
+  confirm the email arrives.
+- A postcode shows its town.
