@@ -61,7 +61,7 @@
            target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp"
            class="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full bg-[#25d366] px-4 py-3 text-sm font-semibold text-[#063b1c] shadow-lg">
             <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-4.9A8.5 8.5 0 1 1 8 19.3z"/></svg>
-            WhatsApp
+            <span class="whatsapp-text">WhatsApp</span>
         </a>
     </body>
 </html>

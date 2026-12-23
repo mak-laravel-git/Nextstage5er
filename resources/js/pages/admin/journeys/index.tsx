@@ -46,8 +46,8 @@ export default function JourneysIndex({
                             />
                         </Form>
                     </div>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
+                    <div className="@container overflow-x-auto">
+                        <table className="stack-table w-full text-sm">
                             <thead className="border-b text-left text-xs text-muted-foreground">
                                 <tr>
                                     {[
@@ -92,7 +92,10 @@ export default function JourneysIndex({
                                                 timeZone: 'Europe/London',
                                             })}
                                         </td>
-                                        <td className="px-4 py-3 tabular-nums">
+                                        <td
+                                            data-label="Passengers"
+                                            className="px-4 py-3 tabular-nums"
+                                        >
                                             {journey.passengers}
                                         </td>
                                         <td className="px-4 py-3">

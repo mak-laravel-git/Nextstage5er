@@ -202,3 +202,40 @@
         transform: scale(1.14);
     }
 }
+
+/* Admin tables: where the columns do not fit, each row becomes a small card. */
+@container (max-width: 44rem) {
+    .stack-table thead {
+        display: none;
+    }
+
+    .stack-table :is(tbody, tr, td) {
+        display: block;
+    }
+
+    .stack-table tr {
+        padding: 0.75rem 1rem;
+    }
+
+    .stack-table td {
+        padding: 0.25rem 0;
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+
+    .stack-table td:empty {
+        display: none;
+    }
+
+    .stack-table td[data-label]::before {
+        content: attr(data-label) ' ';
+        color: var(--muted-foreground);
+    }
+}
+
+/* WhatsApp shrinks to its icon where it would cover forms and lists on a phone. */
+@media (max-width: 47.99rem) {
+    body:has([data-slot='sidebar-wrapper'], main form) .whatsapp-text {
+        display: none;
+    }
+}

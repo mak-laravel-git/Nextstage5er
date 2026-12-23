@@ -27,15 +27,16 @@ const reasons = [
     },
 ];
 
+// Each opens the journey form with this reason (App\Enums\JourneyReason) chosen.
 const occasions = [
-    'School trips',
-    'Weddings',
-    'Airport transfers',
-    'Sports fixtures',
-    'Business travel',
-    'Day trips',
-    'Concerts and events',
-    'Stag and hen parties',
+    { reason: 'school', label: 'School trips' },
+    { reason: 'wedding', label: 'Weddings' },
+    { reason: 'airport', label: 'Airport transfers' },
+    { reason: 'sports', label: 'Sports fixtures' },
+    { reason: 'corporate', label: 'Business travel' },
+    { reason: 'day_trip', label: 'Day trips' },
+    { reason: 'event', label: 'Concerts and events' },
+    { reason: 'party', label: 'Stag and hen parties' },
 ];
 
 const questions = [
@@ -141,12 +142,14 @@ export default function Welcome() {
                             Coaches and minibuses for any occasion
                         </h2>
                         <ul className="mt-5 flex flex-wrap gap-2">
-                            {occasions.map((occasion) => (
-                                <li
-                                    key={occasion}
-                                    className="rounded-full border border-brand-navy/15 px-4 py-2 text-sm"
-                                >
-                                    {occasion}
+                            {occasions.map(({ reason, label }) => (
+                                <li key={reason}>
+                                    <Link
+                                        href={getQuotes({ query: { reason } })}
+                                        className="block rounded-full border border-brand-navy/20 px-4 py-2 text-sm transition-colors hover:border-brand-orange hover:bg-brand-orange/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-orange"
+                                    >
+                                        {label}
+                                    </Link>
                                 </li>
                             ))}
                         </ul>

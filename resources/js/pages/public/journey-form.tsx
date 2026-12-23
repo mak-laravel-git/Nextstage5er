@@ -21,12 +21,13 @@ type Stop = {
 
 type Props = {
     reasons: { value: string; label: string }[];
+    reason: string;
     maxStops: number;
 };
 
 const stepNames = ['Journey', 'Your details', 'Check and send'];
 
-export default function JourneyForm({ reasons, maxStops }: Props) {
+export default function JourneyForm({ reasons, reason, maxStops }: Props) {
     const [step, setStep] = useState(0);
     const [towns, setTowns] = useState<Record<string, string | null>>({});
     const form = useForm({
@@ -44,7 +45,7 @@ export default function JourneyForm({ reasons, maxStops }: Props) {
         hand_luggage: '',
         medium_cases: '',
         large_cases: '',
-        reason: '',
+        reason,
         notes: '',
         name: '',
         email: '',
@@ -148,7 +149,7 @@ export default function JourneyForm({ reasons, maxStops }: Props) {
         ],
         [
             'Reason',
-            reasons.find((reason) => reason.value === data.reason)?.label ?? '',
+            reasons.find(({ value }) => value === data.reason)?.label ?? '',
         ],
         ['Additional information', data.notes || 'None'],
         ['Name', data.name],
@@ -453,12 +454,9 @@ export default function JourneyForm({ reasons, maxStops }: Props) {
                                     <option value="" disabled>
                                         Choose one
                                     </option>
-                                    {reasons.map((reason) => (
-                                        <option
-                                            key={reason.value}
-                                            value={reason.value}
-                                        >
-                                            {reason.label}
+                                    {reasons.map(({ value, label }) => (
+                                        <option key={value} value={value}>
+                                            {label}
                                         </option>
                                     ))}
                                 </SelectField>
@@ -507,7 +505,7 @@ export default function JourneyForm({ reasons, maxStops }: Props) {
                                 {summary.map(([label, value]) => (
                                     <div
                                         key={label}
-                                        className="grid gap-1 py-3 sm:grid-cols-[12rem_1fr]"
+                                        className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[12rem_minmax(0,1fr)]"
                                     >
                                         <dt className="text-sm text-brand-navy/60">
                                             {label}

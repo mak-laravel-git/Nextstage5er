@@ -122,8 +122,8 @@ export default function UsersIndex({
                         </Form>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
+                    <div className="@container overflow-x-auto">
+                        <table className="stack-table w-full text-sm">
                             <thead className="border-b text-left text-xs text-muted-foreground">
                                 <tr>
                                     <th className="px-4 py-3 font-medium">
@@ -183,7 +183,10 @@ export default function UsersIndex({
                                                     : 'Not verified'}
                                             </span>
                                         </td>
-                                        <td className="px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums">
+                                        <td
+                                            data-label="Joined"
+                                            className="px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums"
+                                        >
                                             {new Date(
                                                 user.created_at,
                                             ).toLocaleDateString('en-GB', {
