@@ -35,7 +35,11 @@ export function Promises() {
     );
 }
 
-/** The client's own photo, which rolls in on load and drifts on scroll. */
+/**
+ * The client's own photo, which rolls in on load and drifts on scroll.
+ * On large screens it is taller than its own shape, so the right is
+ * trimmed, which stops before the logo on the minibus.
+ */
 export function HeroPhoto({ className }: { className: string }) {
     return (
         <div
@@ -49,7 +53,7 @@ export function HeroPhoto({ className }: { className: string }) {
                 width={1672}
                 height={536}
                 alt="A Coach Hire Hub coach and minibus outside the Houses of Parliament"
-                className="photo-drift h-52 w-full object-cover object-[30%_center] sm:h-auto"
+                className="photo-drift h-52 w-full object-cover object-[30%_center] sm:h-auto lg:aspect-[5/2] lg:object-left"
             />
         </div>
     );

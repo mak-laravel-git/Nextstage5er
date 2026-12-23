@@ -14,10 +14,12 @@ use Inertia\Response;
 
 class JourneyController extends Controller
 {
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('public/journey-form', [
             'reasons' => JourneyReason::options(),
+            // The occasions on the home page link here with their reason chosen.
+            'reason' => JourneyReason::tryFrom((string) $request->string('reason'))->value ?? '',
             'maxStops' => JourneyRules::MAX_STOPS,
         ]);
     }

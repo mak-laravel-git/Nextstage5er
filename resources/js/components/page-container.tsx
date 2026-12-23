@@ -13,7 +13,7 @@ export default function PageContainer({
     children: ReactNode;
 }) {
     return (
-        <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 p-4 md:p-8">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 p-4 pb-24 md:p-8 md:pb-24">
             <header className="flex flex-wrap items-end justify-between gap-4">
                 <div className="space-y-1">
                     <h1 className="text-2xl font-medium tracking-tight">

@@ -155,3 +155,11 @@ test('only admins reach the marketplace records', function () {
     $this->get(route('admin.operators.index'))->assertRedirect(route('login'));
     $this->actingAs(User::factory()->create())->get(route('admin.journeys.index'))->assertForbidden();
 });
+
+test('an occasion on the home page opens the form with its reason chosen', function (string $reason, string $chosen) {
+    $this->get(route('quotes.create', ['reason' => $reason]))
+        ->assertInertia(fn ($page) => $page->component('public/journey-form')->where('reason', $chosen));
+})->with([
+    'known' => ['wedding', 'wedding'],
+    'unknown' => ['nonsense', ''],
+]);

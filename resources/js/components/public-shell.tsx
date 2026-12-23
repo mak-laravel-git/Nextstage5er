@@ -44,7 +44,7 @@ export default function PublicShell({ children }: { children: ReactNode }) {
                     <div className="flex items-center gap-4">
                         <Link
                             href={auth.user ? dashboard() : login()}
-                            className="text-sm font-medium whitespace-nowrap underline-offset-4 hover:underline"
+                            className="py-2.5 text-sm font-medium whitespace-nowrap underline-offset-4 hover:underline"
                         >
                             {auth.user ? 'Dashboard' : 'Log in'}
                         </Link>
@@ -70,17 +70,17 @@ export default function PublicShell({ children }: { children: ReactNode }) {
                         />
                         <nav
                             aria-label="Footer"
-                            className="flex flex-col gap-2 sm:flex-row sm:gap-6"
+                            className="flex flex-col sm:flex-row sm:gap-6"
                         >
                             <Link
                                 href={getQuotes()}
-                                className="hover:text-white"
+                                className="py-1.5 hover:text-white"
                             >
                                 Get quotes
                             </Link>
                             <Link
                                 href={joinAsOperator()}
-                                className="hover:text-white"
+                                className="py-1.5 hover:text-white"
                             >
                                 Join as an operator
                             </Link>
@@ -88,7 +88,7 @@ export default function PublicShell({ children }: { children: ReactNode }) {
                                 <a
                                     key={section.hash}
                                     href={`/#${section.hash}`}
-                                    className="hover:text-white"
+                                    className="py-1.5 hover:text-white"
                                 >
                                     {section.label}
                                 </a>

@@ -86,8 +86,8 @@ export default function OperatorsIndex({
                         </Form>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
+                    <div className="@container overflow-x-auto">
+                        <table className="stack-table w-full text-sm">
                             <thead className="border-b text-left text-xs text-muted-foreground">
                                 <tr>
                                     {[
@@ -119,7 +119,10 @@ export default function OperatorsIndex({
                                                 {operator.phone}
                                             </p>
                                         </td>
-                                        <td className="px-4 py-3 tabular-nums">
+                                        <td
+                                            data-label="Fleet"
+                                            className="px-4 py-3 tabular-nums"
+                                        >
                                             {operator.fleet_size}
                                         </td>
                                         <td className="px-4 py-3">
