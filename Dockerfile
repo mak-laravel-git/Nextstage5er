@@ -1,12 +1,18 @@
 # Production image for Coolify (Build Pack: Dockerfile, port 8080).
-# nginx + PHP-FPM; migrations and caches run on container start.
+# Supervisor runs nginx, PHP-FPM, the queue worker and the scheduler.
+# docker/entrypoint.sh prepares the app on every start.
 
-FROM serversideup/php:8.4-fpm-nginx AS base
+FROM php:8.4-fpm-bookworm AS base
 WORKDIR /var/www/html
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends nginx supervisor curl unzip \
+    && docker-php-ext-install -j"$(nproc)" pdo_mysql bcmath opcache \
+    && rm -rf /var/lib/apt/lists/*
 
 # ---- PHP dependencies ----
 FROM base AS vendor
-USER root
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+ENV COMPOSER_ALLOW_SUPERUSER=1
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --no-scripts --no-autoloader --prefer-dist
 COPY . .
@@ -26,11 +32,18 @@ FROM base
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
-    INERTIA_SSR_ENABLED=false \
-    AUTORUN_ENABLED=true \
-    PHP_OPCACHE_ENABLE=1 \
-    HEALTHCHECK_PATH=/up
+    INERTIA_SSR_ENABLED=false
 COPY --chown=www-data:www-data --from=vendor /var/www/html /var/www/html
 COPY --chown=www-data:www-data --from=assets /var/www/html/public/build /var/www/html/public/build
-USER www-data
+COPY docker/php.ini /usr/local/etc/php/conf.d/zz-app.ini
+COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY docker/supervisord.conf /etc/supervisor/supervisord.conf
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && sed -i 's/\r$//' /usr/local/bin/entrypoint \
+    && chmod +x /usr/local/bin/entrypoint
 EXPOSE 8080
+HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=5 \
+    CMD curl -fsS http://127.0.0.1:8080/up || exit 1
+ENTRYPOINT ["entrypoint"]
+CMD ["supervisord", "-c", "/etc/supervisor/supervisord.conf"]

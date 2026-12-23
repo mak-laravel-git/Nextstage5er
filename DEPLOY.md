@@ -1,12 +1,17 @@
 # Deploying with Coolify
 
-One container (nginx + PHP-FPM) built from the `Dockerfile`, plus a MySQL database.
+One container built from the `Dockerfile`, plus a MySQL database. Inside the
+container, Supervisor runs nginx, PHP-FPM, the queue worker and the scheduler.
+On every start `docker/entrypoint.sh` waits for the database, runs the migrations,
+links storage and caches the configuration.
+
+A push to the deployed branch redeploys automatically when Coolify's GitHub App
+source has **Auto Deploy** on (application → Advanced).
 
 ## 1. Before you start
 
 - Push the project to a **private** GitHub repository.
 - Point the DNS `A` record of `coachhirehub.co.uk` (and `www`) to the VPS IP address.
-- Create an application key on your computer and keep it: `php artisan key:generate --show`
 
 ## 2. Database
 
@@ -30,7 +35,7 @@ database name, user and password shown on its page. Turn on scheduled backups th
 
 ```dotenv
 APP_NAME="Coach Hire Hub"
-APP_KEY=base64:...            # from step 1, never change it later
+# APP_KEY is optional: one is generated on first start and kept on the volume.
 APP_URL=https://coachhirehub.co.uk
 
 DB_CONNECTION=mysql
@@ -51,8 +56,8 @@ MAIL_FROM_ADDRESS=            # a mailbox on your domain
 GOOGLE_MAPS_API_KEY=          # Geocoding API, restricted to the VPS IP
 ```
 
-The image already sets `APP_ENV=production`, `APP_DEBUG=false`, `LOG_CHANNEL=stderr`,
-server-side rendering off, and runs the migrations on every start.
+The image already sets `APP_ENV=production`, `APP_DEBUG=false`, `LOG_CHANNEL=stderr`
+and turns server-side rendering off.
 
 ## 5. Deploy and create the admin
 
