@@ -1,10 +1,12 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { HowItWorks } from '@/components/how-it-works';
 import {
-    HowItWorks,
+    HeroPhoto,
     Promises,
     orangeButton,
     outlineButton,
 } from '@/components/landing';
+import { useReveal } from '@/hooks/use-reveal';
 import { join as joinAsOperator } from '@/routes/operators';
 import { create as getQuotes } from '@/routes/quotes';
 
@@ -13,6 +15,8 @@ import { create as getQuotes } from '@/routes/quotes';
  * so the only ways on are the two buttons and WhatsApp.
  */
 export default function Landing() {
+    useReveal();
+
     const { name, logoUrl } = usePage().props;
 
     return (
@@ -27,7 +31,7 @@ export default function Landing() {
                 />
             </header>
 
-            <main className="flex-1">
+            <main className="flex-1 overflow-x-clip">
                 <section className="bg-linear-to-b from-brand-navy from-75% to-white to-75% text-white">
                     <div className="mx-auto max-w-6xl px-5 pt-12 lg:pt-16">
                         <h1 className="max-w-3xl text-4xl leading-[1.08] font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
@@ -49,23 +53,18 @@ export default function Landing() {
                                 Join as an operator
                             </Link>
                         </div>
-                        <img
-                            src="/images/brand/hero.webp"
-                            width={1672}
-                            height={536}
-                            alt="A Coach Hire Hub coach and minibus outside the Houses of Parliament"
-                            className="mt-10 h-52 w-full rounded-2xl object-cover object-[30%_center] shadow-xl sm:h-auto"
-                        />
+                        <HeroPhoto className="mt-10" />
                     </div>
                 </section>
 
                 <Promises />
 
-                <div className="bg-brand-mist">
-                    <HowItWorks />
-                </div>
+                <HowItWorks />
 
-                <section className="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-14 sm:flex-row sm:items-center sm:justify-between">
+                <section
+                    data-reveal
+                    className="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-14 sm:flex-row sm:items-center sm:justify-between"
+                >
                     <h2 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">
                         Where is your group going?
                     </h2>
