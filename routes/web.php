@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
+// Standalone page for Facebook and other adverts.
+Route::inertia('coach-hire', 'public/landing')->name('landing');
+
 Route::controller(JourneyController::class)->group(function () {
     Route::get('get-quotes', 'create')->name('quotes.create');
     Route::post('get-quotes/check', 'check')->middleware('throttle:60,1')->name('quotes.check');
