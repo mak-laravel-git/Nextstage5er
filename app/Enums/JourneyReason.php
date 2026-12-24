@@ -4,28 +4,44 @@ namespace App\Enums;
 
 enum JourneyReason: string
 {
-    case School = 'school';
-    case Wedding = 'wedding';
     case Airport = 'airport';
-    case Sports = 'sports';
-    case Corporate = 'corporate';
-    case DayTrip = 'day_trip';
-    case Event = 'event';
-    case Party = 'party';
+    case Business = 'business';
+    case ChristmasParty = 'christmas_party';
+    case Education = 'education';
+    case EventsStaffing = 'events_staffing';
+    case Festival = 'festival';
+    case Football = 'football';
+    case Funeral = 'funeral';
+    case HenParty = 'hen_party';
+    case HorseRacing = 'horse_racing';
+    case Leisure = 'leisure';
+    case Rugby = 'rugby';
+    case Seaside = 'seaside';
+    case Security = 'security';
+    case StagParty = 'stag_party';
+    case Wedding = 'wedding';
     case Other = 'other';
 
     public function label(): string
     {
         return match ($this) {
-            self::School => 'School trip',
+            self::Airport => 'Airport transfers',
+            self::Business => 'Business',
+            self::ChristmasParty => 'Christmas party',
+            self::Education => 'Education',
+            self::EventsStaffing => 'Events staffing',
+            self::Festival => 'Festival',
+            self::Football => 'Football',
+            self::Funeral => 'Funeral',
+            self::HenParty => 'Hen party',
+            self::HorseRacing => 'Horse racing',
+            self::Leisure => 'Leisure',
+            self::Rugby => 'Rugby',
+            self::Seaside => 'Seaside',
+            self::Security => 'Security',
+            self::StagParty => 'Stag party',
             self::Wedding => 'Wedding',
-            self::Airport => 'Airport transfer',
-            self::Sports => 'Sports fixture',
-            self::Corporate => 'Business travel',
-            self::DayTrip => 'Day trip',
-            self::Event => 'Concert or event',
-            self::Party => 'Stag or hen party',
-            self::Other => 'Something else',
+            self::Other => 'Other',
         };
     }
 

@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import PostcodeField from '@/components/postcode-field';
 import {
     TextAreaField,
     TextField,
@@ -15,6 +16,7 @@ export default function OperatorForm() {
         email: '',
         phone: '',
         fleet_size: '',
+        base_postcode: '',
         about: '',
     });
     const { data, setData, errors, processing } = form;
@@ -78,16 +80,26 @@ export default function OperatorForm() {
                                 {...text('phone')}
                             />
                         </div>
-                        <TextField
-                            label="Fleet size"
-                            type="number"
-                            inputMode="numeric"
-                            min={1}
-                            max={2000}
-                            required
-                            className="max-w-56"
-                            {...text('fleet_size')}
-                        />
+                        <div className="grid gap-5 sm:grid-cols-2 sm:items-start">
+                            <TextField
+                                label="Fleet size"
+                                type="number"
+                                inputMode="numeric"
+                                min={1}
+                                max={2000}
+                                required
+                                {...text('fleet_size')}
+                            />
+                            <PostcodeField
+                                label="Base postcode"
+                                name="base_postcode"
+                                value={data.base_postcode}
+                                error={errors.base_postcode}
+                                onChange={(value) =>
+                                    setData('base_postcode', value)
+                                }
+                            />
+                        </div>
                         <TextAreaField
                             label="Tell us more"
                             optional

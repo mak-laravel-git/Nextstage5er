@@ -29,14 +29,16 @@ const reasons = [
 
 // Each opens the journey form with this reason (App\Enums\JourneyReason) chosen.
 const occasions = [
-    { reason: 'school', label: 'School trips' },
+    { reason: 'education', label: 'School trips' },
     { reason: 'wedding', label: 'Weddings' },
     { reason: 'airport', label: 'Airport transfers' },
-    { reason: 'sports', label: 'Sports fixtures' },
-    { reason: 'corporate', label: 'Business travel' },
-    { reason: 'day_trip', label: 'Day trips' },
-    { reason: 'event', label: 'Concerts and events' },
-    { reason: 'party', label: 'Stag and hen parties' },
+    { reason: 'football', label: 'Football' },
+    { reason: 'rugby', label: 'Rugby' },
+    { reason: 'business', label: 'Business travel' },
+    { reason: 'seaside', label: 'Seaside trips' },
+    { reason: 'festival', label: 'Festivals' },
+    { reason: 'stag_party', label: 'Stag parties' },
+    { reason: 'hen_party', label: 'Hen parties' },
 ];
 
 const questions = [
