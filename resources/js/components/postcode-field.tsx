@@ -6,17 +6,19 @@ export type Found = { valid: boolean; postcode: string; town: string | null };
 
 /** Plain postcode box that shows the town it found, so mistakes stand out. */
 export default function PostcodeField({
+    label = 'Postcode',
     name,
     value,
     error,
     onChange,
     onFound,
 }: {
+    label?: string;
     name: string;
     value: string;
     error?: string;
     onChange: (value: string) => void;
-    onFound: (found: Found) => void;
+    onFound?: (found: Found) => void;
 }) {
     const [found, setFound] = useState<Found | null>(null);
 
@@ -37,7 +39,7 @@ export default function PostcodeField({
 
             const result = (await response.json()) as Found;
             setFound(result);
-            onFound(result);
+            onFound?.(result);
         } catch {
             // The server checks the postcode again when the step is sent.
         }
@@ -45,7 +47,7 @@ export default function PostcodeField({
 
     return (
         <TextField
-            label="Postcode"
+            label={label}
             name={name}
             value={value}
             error={error}

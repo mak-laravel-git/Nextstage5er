@@ -205,17 +205,17 @@ export default function JourneyEdit({ journey, reasons }: Props) {
                         {...field('passengers')}
                     />
                     <Field
-                        label="Hand luggage"
+                        label="Hand luggage (10kg)"
                         type="number"
                         {...field('hand_luggage')}
                     />
                     <Field
-                        label="Medium cases"
+                        label="Medium cases (15kg)"
                         type="number"
                         {...field('medium_cases')}
                     />
                     <Field
-                        label="Large cases"
+                        label="Large cases (20kg+)"
                         type="number"
                         {...field('large_cases')}
                     />

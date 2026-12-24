@@ -423,13 +423,16 @@ export default function JourneyForm({ reasons, reason, maxStops }: Props) {
                                             [
                                                 [
                                                     'hand_luggage',
-                                                    'Hand luggage',
+                                                    'Hand luggage (10kg)',
                                                 ],
                                                 [
                                                     'medium_cases',
-                                                    'Medium cases',
+                                                    'Medium cases (15kg)',
                                                 ],
-                                                ['large_cases', 'Large cases'],
+                                                [
+                                                    'large_cases',
+                                                    'Large cases (20kg+)',
+                                                ],
                                             ] as const
                                         ).map(([name, label]) => (
                                             <TextField
@@ -516,6 +519,12 @@ export default function JourneyForm({ reasons, reason, maxStops }: Props) {
                                     </div>
                                 ))}
                             </dl>
+                        )}
+
+                        {step === 2 && (
+                            <p className="rounded-lg bg-brand-mist px-4 py-3 text-sm font-medium">
+                                All quotes include a driver
+                            </p>
                         )}
 
                         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">

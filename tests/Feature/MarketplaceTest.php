@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\JourneyReason;
 use App\Enums\OperatorStatus;
 use App\Mail\OperatorApproved;
 use App\Models\Journey;
@@ -28,7 +29,7 @@ function journeyInput(array $overrides = []): array
         'returns_date' => now()->addWeek()->format('Y-m-d'),
         'returns_time' => '18:00',
         'passengers' => 30,
-        'reason' => 'school',
+        'reason' => 'education',
         'name' => 'Sam Carter',
         'email' => 'sam@example.com',
         ...$overrides,
@@ -43,6 +44,7 @@ function operatorInput(): array
         'email' => 'alex@example.com',
         'phone' => '020 7946 0000',
         'fleet_size' => 6,
+        'base_postcode' => 'b11aa',
     ];
 }
 
@@ -105,7 +107,23 @@ test('an operator signs up as pending and cannot sign up twice', function () {
     $this->post(route('operators.store'), operatorInput())->assertRedirect(route('operators.received'));
     $this->post(route('operators.store'), operatorInput())->assertSessionHasErrors('email');
 
-    expect(Operator::sole()->status)->toBe(OperatorStatus::Pending);
+    expect(Operator::sole())
+        ->status->toBe(OperatorStatus::Pending)
+        ->base_postcode->toBe('B1 1AA');
+});
+
+test('an operator needs a real base postcode', function (string $postcode) {
+    $this->post(route('operators.store'), [...operatorInput(), 'base_postcode' => $postcode])
+        ->assertSessionHasErrors('base_postcode');
+
+    expect(Operator::count())->toBe(0);
+})->with(['missing' => '', 'not a postcode' => 'NOPE']);
+
+test('every reason linked from the home page exists', function () {
+    preg_match_all("/\\{ reason: '(\\w+)'/", file_get_contents(resource_path('js/pages/welcome.tsx')), $found);
+
+    expect($found[1])->not->toBeEmpty()
+        ->each(fn ($reason) => $reason->toBeIn(array_column(JourneyReason::cases(), 'value')));
 });
 
 test('approving an operator emails them once', function () {
