@@ -128,9 +128,9 @@ return [
     | Seeded Accounts
     |--------------------------------------------------------------------------
     |
-    | "php artisan db:seed" creates these accounts when they do not exist. On a
-    | server an account without a password here is skipped. The passwords are
-    | only read then, so remove them from the environment after seeding.
+    | "php artisan db:seed" creates these accounts when they do not exist. The
+    | passwords are optional: without one, a server prints a random password
+    | in the terminal. If you set them, remove them again after seeding.
     |
     */
 

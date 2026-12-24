@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class DatabaseSeeder extends Seeder
@@ -22,6 +23,7 @@ class DatabaseSeeder extends Seeder
 
     /**
      * An existing account is left alone, so seeding again never resets a password.
+     * On a server without a configured password, a random one is made and printed.
      *
      * @param  array{name: string, email: string, password: string|null}  $account
      */
@@ -35,15 +37,14 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        if ($this->isServer()) {
-            if (! $account['password']) {
-                $this->command->warn("{$email} skipped: set its password in the environment first.");
+        $password = $account['password'];
+        $generated = ! $password && $this->isServer();
 
-                return;
-            }
-
+        if ($generated) {
+            // No symbols: the terminal could swallow some of them.
+            $password = Str::password(20, symbols: false);
+        } elseif ($this->isServer()) {
             Validator::make($account, [
-                'email' => ['required', 'email', 'max:255'],
                 'password' => [Password::min(12)->mixedCase()->numbers()->symbols()],
             ])->validate();
         }
@@ -51,10 +52,15 @@ class DatabaseSeeder extends Seeder
         (new User([
             'name' => $account['name'],
             'email' => $email,
-            'password' => $account['password'] ?: 'password',
+            'password' => $password ?: 'password',
         ]))->forceFill(['role' => $role, 'email_verified_at' => now()])->save();
 
         $this->command->info("{$email} created ({$role->value}).");
+
+        // Shown once in the terminal and stored only as a hash.
+        if ($generated) {
+            $this->command->line("  Password: {$password}");
+        }
     }
 
     /**

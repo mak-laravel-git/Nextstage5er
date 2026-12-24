@@ -3,6 +3,7 @@
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -43,10 +44,20 @@ test('seeding again never resets a password', function () {
     expect(Hash::check('Admin-Test-123', User::where('email', 'admin@dev.com')->sole()->password))->toBeTrue();
 });
 
-test('an account without a password is skipped on a server', function () {
-    seedOnServer(null, null);
+test('a server without configured passwords prints a random one for each account', function () {
+    app()->detectEnvironment(fn () => 'production');
+    config(['app.seed_accounts.owner.password' => null, 'app.seed_accounts.admin.password' => null, 'app.seed_accounts.user.password' => null]);
 
-    expect(User::count())->toBe(0);
+    expect(Artisan::call('db:seed', ['--force' => true]))->toBe(0);
+    preg_match_all('/Password: (\\S+)/', Artisan::output(), $printed);
+
+    expect($printed[1])->toHaveCount(3)
+        ->and(array_unique($printed[1]))->toHaveCount(3);
+
+    foreach (['info@coachhirehub.co.uk', 'admin@dev.com', 'user@dev.com'] as $i => $email) {
+        expect(strlen($printed[1][$i]))->toBe(20)
+            ->and(Hash::check($printed[1][$i], User::where('email', $email)->sole()->password))->toBeTrue();
+    }
 });
 
 test('a weak password is refused on a server', function () {
