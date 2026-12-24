@@ -1,49 +1,131 @@
-# Production image for Coolify (Build Pack: Dockerfile, port 8080).
+# Production image for Coolify (Build Pack: Dockerfile, port 80).
 # Supervisor runs nginx, PHP-FPM, the queue worker and the scheduler.
 # docker/entrypoint.sh prepares the app on every start.
 
-FROM php:8.4-fpm-bookworm AS base
-WORKDIR /var/www/html
+FROM php:8.4-fpm-bookworm AS build
+
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends nginx supervisor curl unzip \
-    && docker-php-ext-install -j"$(nproc)" pdo_mysql bcmath opcache \
-    && rm -rf /var/lib/apt/lists/*
+    && apt-get install -y --no-install-recommends \
+    $PHPIZE_DEPS \
+    git \
+    libfreetype6-dev \
+    libicu-dev \
+    libjpeg62-turbo-dev \
+    libonig-dev \
+    libpng-dev \
+    libwebp-dev \
+    libzip-dev \
+    unzip \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && docker-php-ext-install -j"$(nproc)" bcmath exif gd intl mbstring pcntl pdo_mysql zip \
+    && docker-php-ext-enable opcache \
+    && rm -rf /var/lib/apt/lists/* /tmp/pear
 
-# ---- PHP dependencies ----
-FROM base AS vendor
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-ENV COMPOSER_ALLOW_SUPERUSER=1
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+COPY --from=node:24-bookworm-slim /usr/local/ /usr/local/
+
+WORKDIR /var/www
+
+# Build-only values: none of these reach the final image.
+ENV CI=true \
+    COMPOSER_ALLOW_SUPERUSER=1 \
+    APP_ENV=production \
+    APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+    DB_CONNECTION=sqlite \
+    DB_DATABASE=:memory: \
+    CACHE_STORE=array \
+    SESSION_DRIVER=array \
+    QUEUE_CONNECTION=sync
+
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-interaction --no-scripts --no-autoloader --prefer-dist
+RUN composer install \
+    --no-dev \
+    --no-interaction \
+    --no-progress \
+    --no-scripts \
+    --no-autoloader \
+    --prefer-dist
+
+COPY package.json package-lock.json ./
+# npm silently skips optional native binaries if their download fails, which
+# only surfaces later as "Cannot find module" during the build. Verify they
+# load and retry a clean install if they do not.
+RUN set -eux; \
+    check='require("lightningcss");require("@tailwindcss/oxide");require("vite")'; \
+    for attempt in 1 2 3; do \
+        if npm ci --include=dev && node -e "$check"; then break; fi; \
+        echo "Native build binaries missing (attempt ${attempt})"; \
+        if [ "$attempt" -lt 3 ]; then rm -rf node_modules; npm cache clean --force; fi; \
+    done; \
+    node -e "$check"
+
 COPY . .
-RUN composer dump-autoload --optimize --no-dev
 
-# ---- Frontend build ----
-# Needs PHP as well as Node: Wayfinder runs artisan to generate the routes.
-FROM node:24-bookworm-slim AS node
-FROM vendor AS assets
-COPY --from=node /usr/local/bin/node /usr/local/bin/node
-COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
-RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
-RUN npm ci && npm run build
+ARG VITE_APP_NAME="Coach Hire Hub"
+ENV VITE_APP_NAME=${VITE_APP_NAME}
 
-# ---- Final image ----
-FROM base
+RUN mkdir -p bootstrap/cache storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
+    && composer dump-autoload --classmap-authoritative --no-dev --no-interaction \
+    && cp .env.example .env \
+    && php artisan wayfinder:generate --with-form --no-interaction \
+    && npm run build \
+    && rm -f .env \
+    && rm -rf node_modules
+
+FROM php:8.4-fpm-bookworm AS production
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    libfreetype6 \
+    libicu72 \
+    libjpeg62-turbo \
+    libonig5 \
+    libpng16-16 \
+    libwebp7 \
+    libzip4 \
+    nano \
+    nginx \
+    procps \
+    supervisor \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -f /etc/nginx/sites-enabled/default
+
+COPY --from=build /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
+COPY --from=build /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
+COPY --from=build --chown=www-data:www-data /var/www /var/www
+
+COPY docker/php.ini /usr/local/etc/php/conf.d/99-production.ini
+COPY docker/php-fpm.conf /usr/local/etc/php-fpm.d/zz-production.conf
+COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+COPY docker/entrypoint.sh /usr/local/bin/application-entrypoint
+
+RUN sed -i 's/\r$//' /usr/local/bin/application-entrypoint \
+    && chmod 0755 /usr/local/bin/application-entrypoint \
+    && mkdir -p /run/nginx /var/log/supervisor \
+    && chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache
+
+WORKDIR /var/www
+
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
-    INERTIA_SSR_ENABLED=false
-COPY --chown=www-data:www-data --from=vendor /var/www/html /var/www/html
-COPY --chown=www-data:www-data --from=assets /var/www/html/public/build /var/www/html/public/build
-COPY docker/php.ini /usr/local/etc/php/conf.d/zz-app.ini
-COPY docker/nginx.conf /etc/nginx/nginx.conf
-COPY docker/supervisord.conf /etc/supervisor/supervisord.conf
-COPY docker/entrypoint.sh /usr/local/bin/entrypoint
-RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
-    && sed -i 's/\r$//' /usr/local/bin/entrypoint \
-    && chmod +x /usr/local/bin/entrypoint
-EXPOSE 8080
+    INERTIA_SSR_ENABLED=false \
+    QUEUE_CONNECTION=database \
+    QUEUE_NAMES=default \
+    QUEUE_SLEEP=3 \
+    QUEUE_TRIES=3 \
+    QUEUE_TIMEOUT=60 \
+    QUEUE_MAX_TIME=3600 \
+    QUEUE_MEMORY=128 \
+    QUEUE_PROCESSES=1
+
+EXPOSE 80
+
 HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=5 \
-    CMD curl -fsS http://127.0.0.1:8080/up || exit 1
-ENTRYPOINT ["entrypoint"]
-CMD ["supervisord", "-c", "/etc/supervisor/supervisord.conf"]
+    CMD ["curl", "--fail", "--silent", "--show-error", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1/up"]
+
+ENTRYPOINT ["/usr/local/bin/application-entrypoint"]
+CMD ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
