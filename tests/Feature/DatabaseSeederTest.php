@@ -1,72 +1,70 @@
 <?php
 
 use App\Enums\Role;
+use App\Models\Operator;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
-function seedOnServer(?string $admin, ?string $user): void
-{
-    app()->detectEnvironment(fn () => 'production');
-    config([
-        'app.seed_accounts.owner.password' => $admin,
-        'app.seed_accounts.admin.password' => $admin,
-        'app.seed_accounts.user.password' => $user,
-    ]);
+beforeEach(fn () => app()->detectEnvironment(fn () => 'production'));
 
-    test()->artisan('db:seed', ['--force' => true])->run();
-}
-
-test('seeding on a server creates both admins and the user', function () {
-    seedOnServer('Admin-Test-123', 'Member-Test-123');
-
-    $owner = User::where('email', 'info@coachhirehub.co.uk')->sole();
-    $admin = User::where('email', 'admin@dev.com')->sole();
-    $user = User::where('email', 'user@dev.com')->sole();
-
-    expect($owner->role)->toBe(Role::Admin)
-        ->and($admin->role)->toBe(Role::Admin)
-        ->and($user->role)->toBe(Role::User)
-        ->and($admin->email_verified_at)->not->toBeNull()
-        ->and(Hash::check('Admin-Test-123', $admin->password))->toBeTrue()
-        ->and(Hash::check('Member-Test-123', $user->password))->toBeTrue();
-});
-
-test('seeding again never resets a password', function () {
-    seedOnServer('Admin-Test-123', null);
-    seedOnServer('Changed-Test-456', null);
-
-    expect(Hash::check('Admin-Test-123', User::where('email', 'admin@dev.com')->sole()->password))->toBeTrue();
-});
-
-test('a server without configured passwords prints a random one for each account', function () {
-    app()->detectEnvironment(fn () => 'production');
-    config(['app.seed_accounts.owner.password' => null, 'app.seed_accounts.admin.password' => null, 'app.seed_accounts.user.password' => null]);
+test('seeding empties the database and creates the three accounts', function () {
+    User::factory()->create(['email' => 'old@example.test']);
+    Setting::create(['key' => 'whatsapp_number', 'value' => '+440000000000']);
+    $migrations = DB::table('migrations')->count();
 
     expect(Artisan::call('db:seed', ['--force' => true]))->toBe(0);
-    preg_match_all('/Password: (\\S+)/', Artisan::output(), $printed);
+    preg_match('/info@coachhirehub\.co\.uk created \(admin\)\. Password: (\S+)/', Artisan::output(), $owner);
 
-    expect($printed[1])->toHaveCount(3)
-        ->and(array_unique($printed[1]))->toHaveCount(3);
+    $users = User::all()->keyBy('email');
 
-    foreach (['info@coachhirehub.co.uk', 'admin@dev.com', 'user@dev.com'] as $i => $email) {
-        expect(strlen($printed[1][$i]))->toBe(20)
-            ->and(Hash::check($printed[1][$i], User::where('email', $email)->sole()->password))->toBeTrue();
-    }
+    expect($users->keys()->all())->toBe(['info@coachhirehub.co.uk', 'admin@dev.com', 'user@dev.com'])
+        ->and($users['info@coachhirehub.co.uk']->role)->toBe(Role::Admin)
+        ->and($users['admin@dev.com']->role)->toBe(Role::Admin)
+        ->and($users['user@dev.com']->role)->toBe(Role::User)
+        ->and(Hash::check($owner[1], $users['info@coachhirehub.co.uk']->password))->toBeTrue()
+        ->and(Hash::check('admin@dev.com', $users['admin@dev.com']->password))->toBeTrue()
+        ->and(Hash::check('user@dev.com', $users['user@dev.com']->password))->toBeTrue()
+        ->and(DB::table('settings')->count())->toBe(0)
+        ->and(DB::table('migrations')->count())->toBe($migrations);
 });
 
-test('a weak password is refused on a server', function () {
-    expect(fn () => seedOnServer('password', null))->toThrow(ValidationException::class);
-    expect(User::count())->toBe(0);
+test('seeding can be repeated', function () {
+    $this->artisan('db:seed', ['--force' => true])->assertSuccessful()->run();
+    $this->artisan('db:seed', ['--force' => true])->assertSuccessful()->run();
+
+    expect(User::count())->toBe(3);
 });
 
-test('local seeding works without any setup', function () {
-    $this->artisan('db:seed')->assertSuccessful();
+test('seeding asks before deleting customer data', function (string $answer, int $left) {
+    Operator::create([
+        'company_name' => 'Northway Coaches',
+        'contact_name' => 'Alex Reed',
+        'email' => 'alex@example.com',
+        'phone' => '020 7946 0000',
+        'fleet_size' => 6,
+        'base_postcode' => 'B1 1AA',
+    ]);
 
-    expect(User::pluck('email')->sort()->values()->all())->toBe(['admin@dev.com', 'info@coachhirehub.co.uk', 'user@dev.com']);
+    $this->artisan('db:seed', ['--force' => true])
+        ->expectsConfirmation('This permanently deletes 1 journeys and operators and everything else. Continue?', $answer)
+        ->assertSuccessful()
+        ->run();
+
+    expect(Operator::count())->toBe($left);
+})->with([['no', 1], ['yes', 0]]);
+
+test('the seeded admin can log in', function () {
+    $this->artisan('db:seed', ['--force' => true])->run();
+    app()->detectEnvironment(fn () => 'testing');
+
+    $this->post(route('login.store'), ['email' => 'admin@dev.com', 'password' => 'admin@dev.com']);
+
+    $this->assertAuthenticated();
 });

@@ -123,34 +123,4 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Seeded Accounts
-    |--------------------------------------------------------------------------
-    |
-    | "php artisan db:seed" creates these accounts when they do not exist. The
-    | passwords are optional: without one, a server prints a random password
-    | in the terminal. If you set them, remove them again after seeding.
-    |
-    */
-
-    'seed_accounts' => [
-        'owner' => [
-            'name' => 'Coach Hire Hub',
-            'email' => 'info@coachhirehub.co.uk',
-            'password' => env('ADMIN_PASSWORD'),
-        ],
-        // Temporary: remove the two dev.com accounts before the public launch.
-        'admin' => [
-            'name' => 'Super Admin',
-            'email' => 'admin@dev.com',
-            'password' => env('ADMIN_PASSWORD'),
-        ],
-        'user' => [
-            'name' => 'User',
-            'email' => 'user@dev.com',
-            'password' => env('USER_PASSWORD'),
-        ],
-    ],
-
 ];

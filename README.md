@@ -10,8 +10,8 @@ composer setup
 composer run dev
 ```
 
-Open http://localhost:8000. Local demo accounts are listed in
-`database/seeders/DatabaseSeeder.php`; they are never created in production.
+Open http://localhost:8000. `php artisan db:seed` **empties the whole database**
+and creates the accounts listed in `database/seeders/DatabaseSeeder.php`.
 
 ## What is built (milestone 1)
 

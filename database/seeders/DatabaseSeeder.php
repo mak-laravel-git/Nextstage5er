@@ -3,72 +3,62 @@
 namespace Database\Seeders;
 
 use App\Enums\Role;
+use App\Models\Journey;
+use App\Models\Operator;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 
+/**
+ * Empties the whole database, then creates the accounts below from scratch.
+ */
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
     public function run(): void
     {
-        $this->createAccount(Role::Admin, config('app.seed_accounts.owner'));
-        $this->createAccount(Role::Admin, config('app.seed_accounts.admin'));
-        $this->createAccount(Role::User, config('app.seed_accounts.user'));
-    }
+        $records = Journey::count() + Operator::count();
 
-    /**
-     * An existing account is left alone, so seeding again never resets a password.
-     * On a server without a configured password, a random one is made and printed.
-     *
-     * @param  array{name: string, email: string, password: string|null}  $account
-     */
-    private function createAccount(Role $role, array $account): void
-    {
-        $email = $account['email'];
-
-        if (User::where('email', $email)->exists()) {
-            $this->command->info("{$email} already exists. Nothing changed.");
+        if ($records > 0 && ! $this->command->confirm("This permanently deletes {$records} journeys and operators and everything else. Continue?")) {
+            $this->command->warn('Nothing was changed.');
 
             return;
         }
 
-        $password = $account['password'];
-        $generated = ! $password && $this->isServer();
+        $this->emptyDatabase();
 
-        if ($generated) {
-            // No symbols: the terminal could swallow some of them.
-            $password = Str::password(20, symbols: false);
-        } elseif ($this->isServer()) {
-            Validator::make($account, [
-                'password' => [Password::min(12)->mixedCase()->numbers()->symbols()],
-            ])->validate();
-        }
+        $this->createAccount(Role::Admin, 'Coach Hire Hub', 'info@coachhirehub.co.uk', Str::password(20, symbols: false));
 
-        (new User([
-            'name' => $account['name'],
-            'email' => $email,
-            'password' => $password ?: 'password',
-        ]))->forceFill(['role' => $role, 'email_verified_at' => now()])->save();
-
-        $this->command->info("{$email} created ({$role->value}).");
-
-        // Shown once in the terminal and stored only as a hash.
-        if ($generated) {
-            $this->command->line("  Password: {$password}");
-        }
+        // Temporary test logins with a guessable password.
+        // Remove both before real customers use the site.
+        $this->createAccount(Role::Admin, 'Super Admin', 'admin@dev.com', 'admin@dev.com');
+        $this->createAccount(Role::User, 'User', 'user@dev.com', 'user@dev.com');
     }
 
-    /**
-     * fake() is a development package, so it is missing from the live image
-     * even when APP_ENV is set wrongly there.
-     */
-    private function isServer(): bool
+    private function emptyDatabase(): void
     {
-        return app()->isProduction() || ! function_exists('fake');
+        $tables = Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false);
+
+        Schema::withoutForeignKeyConstraints(function () use ($tables) {
+            foreach (array_diff($tables, ['migrations']) as $table) {
+                DB::table($table)->truncate();
+            }
+        });
+
+        Cache::flush();
+    }
+
+    private function createAccount(Role $role, string $name, string $email, string $password): void
+    {
+        (new User(['name' => $name, 'email' => $email, 'password' => $password]))
+            ->forceFill(['role' => $role, 'email_verified_at' => now()])
+            ->save();
+
+        $this->command->info("{$email} created ({$role->value}). Password: {$password}");
     }
 }
