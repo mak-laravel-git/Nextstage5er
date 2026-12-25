@@ -38,7 +38,12 @@ class JourneyController extends Controller
     {
         $found = $lookup->find((string) $request->string('postcode')->limit(10, ''));
 
-        return response()->json(['valid' => $found['valid'], 'postcode' => $found['postcode'], 'town' => $found['town']]);
+        return response()->json([
+            'valid' => $found['valid'],
+            'postcode' => $found['postcode'],
+            'town' => $found['town'],
+            'message' => $found['valid'] ? null : PostcodeLookup::problem($found['postcode']),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse

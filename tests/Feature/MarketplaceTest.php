@@ -93,8 +93,23 @@ test('the postcode check returns the town from google maps', function () {
     ])]);
 
     $this->getJson(route('postcode.check', ['postcode' => 'sw1a 1aa']))
-        ->assertExactJson(['valid' => true, 'postcode' => 'SW1A 1AA', 'town' => 'London']);
+        ->assertExactJson(['valid' => true, 'postcode' => 'SW1A 1AA', 'town' => 'London', 'message' => null]);
 });
+
+test('a refused postcode says why', function (string $postcode, string $message) {
+    $this->getJson(route('postcode.check', ['postcode' => $postcode]))
+        ->assertJsonPath('valid', false)
+        ->assertJsonPath('message', $message);
+
+    $this->post(route('quotes.store'), journeyInput(['pickup_postcode' => $postcode]))
+        ->assertSessionHasErrors(['pickup_postcode' => $message]);
+})->with([
+    'Bangladesh' => ['1212', "We don't cover this country. Please enter a UK postcode."],
+    'United States' => ['90210-1234', "We don't cover this country. Please enter a UK postcode."],
+    'Netherlands' => ['1012 AB', "We don't cover this country. Please enter a UK postcode."],
+    'mistyped' => ['SW1A 1A', 'This is not a valid UK postcode.'],
+    'too short to tell' => ['12', 'This is not a valid UK postcode.'],
+]);
 
 test('a postcode google does not know is rejected', function () {
     config(['services.google.maps_key' => 'test-key']);
