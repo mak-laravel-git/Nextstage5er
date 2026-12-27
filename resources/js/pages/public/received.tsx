@@ -10,7 +10,7 @@ const messages = {
     },
     operator: {
         title: 'Application received',
-        text: 'Thank you. We will call or email you within 2 business days.',
+        text: 'Thank you. We have emailed you a link to upload your documents. We will call or email you within 2 business days.',
     },
 };
 

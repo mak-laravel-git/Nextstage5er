@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\JourneyReason;
+use App\Enums\OperatorStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\JourneyRules;
 use App\Models\Journey;
+use App\Models\Operator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,6 +46,10 @@ class JourneyController extends Controller
                 'returns_time' => $journey->returns_at?->format('H:i'),
             ],
             'reasons' => JourneyReason::options(),
+            'quotes' => $journey->quotes()->with('operator:id,company_name')->orderBy('price')->get(),
+            'operators' => Operator::query()->where('status', OperatorStatus::Approved)
+                ->orderBy('company_name')->get(['id', 'company_name']),
+            'bookingUrl' => route('bookings.show', $journey->token),
         ]);
     }
 

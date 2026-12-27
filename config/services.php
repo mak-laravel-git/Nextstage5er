@@ -19,6 +19,14 @@ return [
         'maps_key' => env('GOOGLE_MAPS_API_KEY'),
     ],
 
+    // Text messages. Nothing is sent until the SID and token are set.
+    'twilio' => [
+        'sid' => env('TWILIO_ACCOUNT_SID'),
+        'token' => env('TWILIO_AUTH_TOKEN'),
+        // A name of up to 11 characters, or a Twilio number.
+        'from' => env('TWILIO_FROM', 'CoachHire'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

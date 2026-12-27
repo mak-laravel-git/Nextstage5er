@@ -9,11 +9,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
-beforeEach(fn () => config(['services.google.maps_key' => null]));
+beforeEach(function () {
+    config(['services.google.maps_key' => null]);
+    // Removing an operator deletes files, so never touch the real disk.
+    Storage::fake('local');
+});
 
 function journeyInput(array $overrides = []): array
 {

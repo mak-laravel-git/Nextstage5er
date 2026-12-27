@@ -28,8 +28,8 @@ database name, user and password shown on its page. Turn on scheduled backups th
 | Ports Exposes | `8080`                       |
 | Domains       | `https://coachhirehub.co.uk` |
 
-**Persistent Storage:** add a volume with destination path `/var/www/html/storage/app`
-(uploaded logos live there).
+**Persistent Storage:** add a volume with destination path `/var/www/storage`
+(uploaded logos and operator documents live there).
 
 ## 4. Environment variables
 
@@ -52,6 +52,12 @@ MAIL_SCHEME=smtps
 MAIL_USERNAME=
 MAIL_PASSWORD=
 MAIL_FROM_ADDRESS=            # a mailbox on your domain
+
+MAIL_ADMIN_ADDRESS=info@coachhirehub.co.uk  # gets the new operator alerts
+
+TWILIO_ACCOUNT_SID=           # leave the Twilio values empty to send emails only
+TWILIO_AUTH_TOKEN=
+TWILIO_FROM=CoachHire         # up to 11 characters, or a Twilio number
 
 GOOGLE_MAPS_API_KEY=          # Geocoding API, restricted to the VPS IP
 ```
