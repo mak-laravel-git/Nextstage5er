@@ -9,6 +9,7 @@ use App\Mail\OperatorApproved;
 use App\Models\Operator;
 use App\Rules\UkPostcode;
 use App\Services\Alerts;
+use App\Services\JobInvites;
 use App\Services\PostcodeLookup;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -56,7 +57,7 @@ class OperatorController extends Controller
         ]);
     }
 
-    public function update(Request $request, Operator $operator): RedirectResponse
+    public function update(Request $request, Operator $operator, JobInvites $invites): RedirectResponse
     {
         $data = $request->validate([
             'company_name' => ['required', 'string', 'max:150'],
@@ -71,6 +72,7 @@ class OperatorController extends Controller
 
         if (filled($data['base_postcode'] ?? null)) {
             $data['base_postcode'] = PostcodeLookup::normalise($data['base_postcode']);
+            $data = [...$data, ...$invites->position($data['base_postcode'])];
         }
 
         $operator->update($data);

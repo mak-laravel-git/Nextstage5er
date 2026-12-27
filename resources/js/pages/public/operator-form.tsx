@@ -7,6 +7,7 @@ import {
     primaryButton,
 } from '@/components/public-form';
 import PublicShell from '@/components/public-shell';
+import { terms } from '@/routes';
 import { store } from '@/routes/operators';
 
 export default function OperatorForm() {
@@ -106,6 +107,18 @@ export default function OperatorForm() {
                             maxLength={2000}
                             {...text('about')}
                         />
+                        <p className="text-sm text-brand-navy/70">
+                            By sending this form you agree to our{' '}
+                            <a
+                                href={terms().url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="underline underline-offset-4"
+                            >
+                                terms and conditions
+                            </a>
+                            .
+                        </p>
                         <button
                             type="submit"
                             className={`${primaryButton} w-full sm:w-auto`}

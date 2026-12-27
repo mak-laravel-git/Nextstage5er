@@ -53,7 +53,37 @@ class Alerts
         ));
     }
 
-    /** Only the operator whose quote was accepted hears about it. */
+    public function jobOffered(Quote $quote): void
+    {
+        $url = route('jobs.show', $quote->token);
+
+        $this->email($quote->operator->email, new Notice(
+            'New job near you',
+            'A customer needs a coach or minibus near you. Please open the link to see the job and send your quote.',
+            'See the job',
+            $url,
+        ));
+        $this->text($quote->operator->phone, "Coach Hire Hub: New job near you. See the job and send your quote here: {$url}");
+    }
+
+    /** Every quote is emailed. Only the first is also texted, as the link stays the same. */
+    public function quoteReceived(Quote $quote): void
+    {
+        $url = route('bookings.show', $quote->journey->token);
+
+        $this->email($quote->journey->email, new Notice(
+            'You have a new quote',
+            'An operator has sent you a quote. Please open the link to compare your quotes and accept the one that suits you.',
+            'See your quotes',
+            $url,
+        ));
+
+        if ($quote->journey->quotes()->whereNotNull('price')->count() === 1) {
+            $this->text($quote->journey->phone, "Coach Hire Hub: You have a new quote. See and compare your quotes here: {$url}");
+        }
+    }
+
+    /** Only the operator whose quote was accepted hears about it, and the admin. */
     public function quoteAccepted(Quote $quote): void
     {
         $url = route('jobs.show', $quote->token);
@@ -65,6 +95,13 @@ class Alerts
             $url,
         ));
         $this->text($quote->operator->phone, "Coach Hire Hub: Your quote has been accepted. Please confirm the booking here: {$url}");
+
+        $this->email(config('mail.admin_address'), new Notice(
+            'A customer has accepted a quote',
+            'A customer has accepted a quote. The operator has been asked to confirm the booking.',
+            'See the journey',
+            route('admin.journeys.edit', $quote->journey_id),
+        ));
     }
 
     public function bookingConfirmed(Quote $quote): void

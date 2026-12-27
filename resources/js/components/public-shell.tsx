@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { dashboard, home, login } from '@/routes';
+import { dashboard, home, login, privacy, terms } from '@/routes';
 import { join as joinAsOperator } from '@/routes/operators';
 import { create as getQuotes } from '@/routes/quotes';
 
@@ -95,9 +95,17 @@ export default function PublicShell({ children }: { children: ReactNode }) {
                             ))}
                         </nav>
                     </div>
-                    <p className="mt-8 border-t border-white/15 pt-6">
-                        © {new Date().getFullYear()} {name}
-                    </p>
+                    <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/15 pt-6">
+                        <p>
+                            © {new Date().getFullYear()} {name}
+                        </p>
+                        <Link href={terms()} className="hover:text-white">
+                            Terms and conditions
+                        </Link>
+                        <Link href={privacy()} className="hover:text-white">
+                            Privacy
+                        </Link>
+                    </div>
                 </div>
             </footer>
         </div>

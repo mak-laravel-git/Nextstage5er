@@ -5,12 +5,20 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\JourneyController;
 use App\Http\Controllers\OperatorDocumentController;
 use App\Http\Controllers\OperatorSignupController;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::inertia('/', 'welcome')->name('home');
 
 // Standalone page for Facebook and other adverts.
 Route::inertia('coach-hire', 'public/landing')->name('landing');
+
+foreach (['terms', 'privacy'] as $page) {
+    Route::get($page, fn () => Inertia::render("public/{$page}", [
+        'email' => Setting::get('support_email') ?? config('mail.admin_address'),
+    ]))->name($page);
+}
 
 Route::controller(JourneyController::class)->group(function () {
     Route::get('get-quotes', 'create')->name('quotes.create');
@@ -38,6 +46,7 @@ Route::middleware('throttle:60,1')->group(function () {
         Route::get('bookings/{journey:token}', 'show')->name('bookings.show');
         Route::post('bookings/{journey:token}/accept/{quote:id}', 'accept')->name('bookings.accept')->scopeBindings();
         Route::get('jobs/{quote:token}', 'job')->name('jobs.show');
+        Route::post('jobs/{quote:token}/quote', 'quote')->name('jobs.quote');
         Route::post('jobs/{quote:token}/confirm', 'confirm')->name('jobs.confirm');
     });
 });

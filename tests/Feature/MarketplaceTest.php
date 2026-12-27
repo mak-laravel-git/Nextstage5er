@@ -79,6 +79,19 @@ test('journey mistakes are reported', function (array $input, string $field) {
     'no email' => [['email' => ''], 'email'],
 ]);
 
+test('the customer can say no to marketing emails', function () {
+    $this->post(route('quotes.store'), journeyInput());
+    $this->post(route('quotes.store'), journeyInput(['no_marketing' => true]));
+    [$yes, $no] = Journey::orderBy('id')->get();
+
+    expect($yes->no_marketing)->toBeFalse()->and($no->no_marketing)->toBeTrue();
+
+    // Saving the journey as admin leaves the choice alone.
+    $this->actingAs(User::factory()->admin()->create())
+        ->put(route('admin.journeys.update', $no), journeyInput())->assertSessionHasNoErrors();
+    expect($no->refresh()->no_marketing)->toBeTrue();
+});
+
 test('each step is checked on its own', function () {
     $this->post(route('quotes.check', ['step' => 'journey']), journeyInput(['name' => '', 'email' => '']))
         ->assertSessionHasNoErrors();

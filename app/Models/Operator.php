@@ -18,13 +18,16 @@ use Illuminate\Support\Carbon;
  * @property string $contact_name
  * @property string $email
  * @property string $phone
+ * @property string|null $base_postcode
+ * @property string|null $base_lat
+ * @property string|null $base_lng
  * @property OperatorStatus $status
  * @property Carbon|null $approved_at
  * @property Carbon|null $documents_sent_at
  */
 #[Fillable([
     'company_name', 'contact_name', 'email', 'phone', 'fleet_size', 'about',
-    'base_postcode', 'status', 'admin_notes', 'approved_at', 'documents_sent_at',
+    'base_postcode', 'base_lat', 'base_lng', 'status', 'admin_notes', 'approved_at', 'documents_sent_at',
 ])]
 class Operator extends Model
 {

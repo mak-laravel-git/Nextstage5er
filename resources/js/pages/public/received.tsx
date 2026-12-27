@@ -6,7 +6,7 @@ import { home } from '@/routes';
 const messages = {
     journey: {
         title: 'We have your journey',
-        text: 'Thank you. We will be in touch about your quotes using the details you gave us.',
+        text: 'Thank you. We will send your quotes to the email address you gave us.',
     },
     operator: {
         title: 'Application received',

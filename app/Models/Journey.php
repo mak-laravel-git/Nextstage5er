@@ -14,6 +14,8 @@ use Illuminate\Support\Carbon;
  * @property string $trip_type
  * @property string $pickup_postcode
  * @property string|null $pickup_town
+ * @property string|null $pickup_lat
+ * @property string|null $pickup_lng
  * @property string $destination_postcode
  * @property string|null $destination_town
  * @property int $passengers
@@ -27,11 +29,13 @@ use Illuminate\Support\Carbon;
  * @property string $email
  * @property string|null $phone
  * @property string|null $notes
+ * @property bool $no_marketing
  */
 #[Fillable([
     'trip_type', 'pickup_address', 'pickup_postcode', 'pickup_town', 'pickup_lat', 'pickup_lng',
     'destination_address', 'destination_postcode', 'destination_town', 'stops', 'departs_at', 'returns_at',
     'passengers', 'hand_luggage', 'medium_cases', 'large_cases', 'reason', 'notes', 'name', 'email', 'phone',
+    'no_marketing',
 ])]
 class Journey extends Model
 {
@@ -72,6 +76,7 @@ class Journey extends Model
             'departs_at' => 'datetime',
             'returns_at' => 'datetime',
             'reason' => JourneyReason::class,
+            'no_marketing' => 'boolean',
         ];
     }
 }

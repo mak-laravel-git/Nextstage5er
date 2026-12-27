@@ -11,6 +11,8 @@ import { accept } from '@/routes/bookings';
 type Quote = {
     id: number;
     price: string;
+    vehicle: string | null;
+    seats: number | null;
     note: string | null;
     accepted: boolean;
     confirmed: boolean;
@@ -52,7 +54,7 @@ export default function Booking({ token, journey, past, quotes }: Props) {
                     {quotes.length === 0 && (
                         <PublicNotice title="No quotes yet">
                             We have your journey. Your quotes will appear on
-                            this page.
+                            this page, and we will email you.
                         </PublicNotice>
                     )}
 
@@ -72,6 +74,17 @@ export default function Booking({ token, journey, past, quotes }: Props) {
                                 <p className="text-2xl font-bold tabular-nums">
                                     {pounds(quote.price)}
                                 </p>
+                                {(quote.vehicle || quote.seats) && (
+                                    <p className="mt-1 font-medium">
+                                        {[
+                                            quote.vehicle,
+                                            quote.seats &&
+                                                `${quote.seats} seats`,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(', ')}
+                                    </p>
+                                )}
                                 {quote.note && (
                                     <p className="mt-1 break-words whitespace-pre-line text-brand-navy/75">
                                         {quote.note}

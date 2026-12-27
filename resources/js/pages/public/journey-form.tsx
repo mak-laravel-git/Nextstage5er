@@ -11,6 +11,7 @@ import {
     secondaryButton,
 } from '@/components/public-form';
 import PublicShell from '@/components/public-shell';
+import { terms } from '@/routes';
 import { check, store } from '@/routes/quotes';
 
 type Stop = {
@@ -50,6 +51,7 @@ export default function JourneyForm({ reasons, reason, maxStops }: Props) {
         name: '',
         email: '',
         phone: '',
+        no_marketing: false,
     });
     const { data, setData, processing } = form;
     const errors = form.errors as Record<string, string | undefined>;
@@ -155,9 +157,12 @@ export default function JourneyForm({ reasons, reason, maxStops }: Props) {
         ['Name', data.name],
         ['Email', data.email],
         ['Phone', data.phone || 'Not given'],
+        ['Marketing emails', data.no_marketing ? 'No' : 'Yes'],
     ];
 
-    const text = (name: Exclude<keyof typeof data, 'stops'>) => ({
+    const text = (
+        name: Exclude<keyof typeof data, 'stops' | 'no_marketing'>,
+    ) => ({
         name,
         value: data[name],
         error: errors[name],
@@ -233,9 +238,12 @@ export default function JourneyForm({ reasons, reason, maxStops }: Props) {
                                     ))}
                                 </fieldset>
 
-                                <Place title="Pick-up">
+                                <Place
+                                    title="Pick-up"
+                                    hint="Please enter a full address including postcode"
+                                >
                                     <TextField
-                                        label="Full address"
+                                        label="Full pick-up address"
                                         autoComplete="off"
                                         maxLength={255}
                                         required
@@ -329,28 +337,40 @@ export default function JourneyForm({ reasons, reason, maxStops }: Props) {
                                 ))}
 
                                 {data.stops.length < maxStops && (
-                                    <button
-                                        type="button"
-                                        className={`${secondaryButton} flex items-center gap-2`}
-                                        onClick={() =>
-                                            setData('stops', [
-                                                ...data.stops,
-                                                {
-                                                    key: Date.now(),
-                                                    address: '',
-                                                    postcode: '',
-                                                },
-                                            ])
-                                        }
-                                    >
-                                        <Plus className="size-4" aria-hidden />
-                                        Add a stop on the way
-                                    </button>
+                                    <div className="space-y-3">
+                                        <Hint>
+                                            Let us know if you require any
+                                            additional pick-up locations
+                                        </Hint>
+                                        <button
+                                            type="button"
+                                            className={`${secondaryButton} flex items-center gap-2`}
+                                            onClick={() =>
+                                                setData('stops', [
+                                                    ...data.stops,
+                                                    {
+                                                        key: Date.now(),
+                                                        address: '',
+                                                        postcode: '',
+                                                    },
+                                                ])
+                                            }
+                                        >
+                                            <Plus
+                                                className="size-4"
+                                                aria-hidden
+                                            />
+                                            Add additional drops or stops
+                                        </button>
+                                    </div>
                                 )}
 
-                                <Place title="Destination">
+                                <Place
+                                    title="Destination"
+                                    hint="Please enter a full address including postcode"
+                                >
                                     <TextField
-                                        label="Full address"
+                                        label="Full destination address"
                                         autoComplete="off"
                                         maxLength={255}
                                         required
@@ -415,9 +435,14 @@ export default function JourneyForm({ reasons, reason, maxStops }: Props) {
                                 />
 
                                 <fieldset>
-                                    <legend className="mb-3 font-semibold">
+                                    <legend className="font-semibold">
                                         Luggage
                                     </legend>
+                                    <p className="mt-1 mb-3 text-sm text-brand-navy/70">
+                                        Specify the total number of hand luggage
+                                        and suitcases you will need for all
+                                        passengers.
+                                    </p>
                                     <div className="grid grid-cols-3 items-end gap-3">
                                         {(
                                             [
@@ -452,6 +477,13 @@ export default function JourneyForm({ reasons, reason, maxStops }: Props) {
                                 <SelectField
                                     label="Reason for travel"
                                     required
+                                    hint={
+                                        <Hint>
+                                            If you require an invoice to pay for
+                                            your trip, please select Business or
+                                            Education.
+                                        </Hint>
+                                    }
                                     {...text('reason')}
                                 >
                                     <option value="" disabled>
@@ -468,7 +500,16 @@ export default function JourneyForm({ reasons, reason, maxStops }: Props) {
                                     label="Additional information"
                                     optional
                                     maxLength={2000}
-                                    placeholder="Wheelchair access, food and drink on the coach, anything else"
+                                    hint={
+                                        <Hint>
+                                            If you have any extra requirements
+                                            for your journey (e.g. food and
+                                            drink on coach, wheelchair access,
+                                            large sports equipment) please
+                                            include them here. Leave blank if
+                                            you have nothing to add.
+                                        </Hint>
+                                    }
                                     {...text('notes')}
                                 />
                             </>
@@ -494,11 +535,52 @@ export default function JourneyForm({ reasons, reason, maxStops }: Props) {
                                     type="tel"
                                     autoComplete="tel"
                                     optional
+                                    hint={
+                                        <Hint>
+                                            Add a mobile number to get your
+                                            quote link by text as well as email
+                                        </Hint>
+                                    }
                                     {...text('phone')}
                                 />
                                 <p className="text-sm text-brand-navy/70">
                                     Operators do not see these details until you
                                     have paid a deposit
+                                </p>
+                                <div className="space-y-3 border-t border-brand-navy/10 pt-5">
+                                    <p>
+                                        We'll email your quote and occasional
+                                        offers. Unsubscribe anytime.
+                                    </p>
+                                    <label className="flex cursor-pointer items-start gap-3">
+                                        <input
+                                            type="checkbox"
+                                            name="no_marketing"
+                                            className="mt-0.5 size-5 shrink-0 accent-brand-navy"
+                                            checked={data.no_marketing}
+                                            onChange={(event) =>
+                                                setData(
+                                                    'no_marketing',
+                                                    event.target.checked,
+                                                )
+                                            }
+                                        />
+                                        Tick if you don't want marketing emails.
+                                    </label>
+                                </div>
+                            </div>
+                        )}
+
+                        {step === 2 && (
+                            <div className="space-y-2">
+                                <h2 className="text-xl font-bold">
+                                    Check your journey details
+                                </h2>
+                                <p className="text-brand-navy/75">
+                                    Please check your details carefully to
+                                    ensure they are correct. If you have made a
+                                    mistake, go back and edit to make the
+                                    necessary changes.
                                 </p>
                             </div>
                         )}
@@ -523,7 +605,17 @@ export default function JourneyForm({ reasons, reason, maxStops }: Props) {
 
                         {step === 2 && (
                             <p className="rounded-lg bg-brand-mist px-4 py-3 text-sm font-medium">
-                                All quotes include a driver
+                                All quotes you receive will include a driver. By
+                                submitting this form, you agree to our{' '}
+                                <a
+                                    href={terms().url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="underline underline-offset-4"
+                                >
+                                    terms and conditions
+                                </a>
+                                .
                             </p>
                         )}
 
@@ -554,12 +646,18 @@ export default function JourneyForm({ reasons, reason, maxStops }: Props) {
     );
 }
 
+function Hint({ children }: { children: React.ReactNode }) {
+    return <p className="text-sm text-brand-navy/70">{children}</p>;
+}
+
 function Place({
     title,
+    hint,
     actions,
     children,
 }: {
     title: string;
+    hint?: string;
     actions?: React.ReactNode;
     children: React.ReactNode;
 }) {
@@ -569,6 +667,9 @@ function Place({
                 <legend className="float-left font-semibold">{title}</legend>
                 <div className="flex gap-1">{actions}</div>
             </div>
+            {hint && (
+                <p className="-mt-2 mb-3 text-sm text-brand-navy/70">{hint}</p>
+            )}
             <div className="grid gap-4 sm:grid-cols-[1fr_12rem] sm:items-start">
                 {children}
             </div>

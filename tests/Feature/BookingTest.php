@@ -8,6 +8,7 @@ use App\Models\Journey;
 use App\Models\Operator;
 use App\Models\Quote;
 use App\Models\User;
+use App\Services\JobInvites;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -154,7 +155,9 @@ test('accepting a quote tells only that operator, and confirming tells the custo
     $this->post(route('bookings.accept', [$journey->token, $other->id]))->assertSessionHasErrors('quote');
 
     $job = route('jobs.show', $chosen->token);
-    Mail::assertQueuedCount(1);
+    Mail::assertQueuedCount(2);
+    Mail::assertQueued(Notice::class, fn (Notice $mail) => $mail->hasTo('info@coachhirehub.co.uk')
+        && $mail->title === 'A customer has accepted a quote');
     Mail::assertQueued(Notice::class, fn (Notice $mail) => $mail->hasTo('alex@example.com') && $mail->url === $job);
     Queue::assertPushed(SendSms::class, fn (SendSms $sms) => $sms->phone === '020 7946 0000' && str_contains($sms->text, $job));
 
@@ -164,7 +167,7 @@ test('accepting a quote tells only that operator, and confirming tells the custo
 
     $booking = route('bookings.show', $journey->token);
     expect($chosen->refresh()->confirmed_at)->not->toBeNull();
-    Mail::assertQueuedCount(2);
+    Mail::assertQueuedCount(3);
     Mail::assertQueued(Notice::class, fn (Notice $mail) => $mail->hasTo('sam@example.com') && $mail->url === $booking);
     Queue::assertPushed(SendSms::class, 2);
     Queue::assertPushed(SendSms::class, fn (SendSms $sms) => $sms->phone === '07700 900123' && strlen($sms->text) <= 160);
@@ -240,4 +243,95 @@ test('the email shows its list and link', function () {
     $html = (new Notice('Title', 'Some text', 'Open', 'https://example.com/x', ['First', 'Second']))->render();
 
     expect($html)->toContain('<li')->toContain('First')->toContain('https://example.com/x');
+});
+
+test('a new journey goes to the ten closest approved operators within 50 miles', function () {
+    config(['services.google.maps_key' => 'test-key']);
+    Http::fake(['maps.googleapis.com/*' => Http::response(['status' => 'OK', 'results' => [[
+        'types' => ['postal_code'],
+        'address_components' => [],
+        'geometry' => ['location' => ['lat' => 51.5, 'lng' => -0.14]],
+    ]]])]);
+
+    $approved = ['status' => OperatorStatus::Approved, 'base_lng' => -0.14];
+    foreach (range(1, 11) as $n) {
+        newOperator("near{$n}@example.com", [...$approved, 'base_lat' => 51.5 + $n / 100]);
+    }
+    newOperator('far@example.com', [...$approved, 'base_lat' => 52.3]);
+    newOperator('pending@example.com', ['base_lat' => 51.5, 'base_lng' => -0.14]);
+
+    $this->post(route('quotes.store'), [
+        'trip_type' => 'one_way', 'pickup_address' => '10 High Street', 'pickup_postcode' => 'SW1A 1AA',
+        'destination_address' => '1 Marine Parade', 'destination_postcode' => 'BN2 1TL',
+        'departs_date' => now()->addWeek()->format('Y-m-d'), 'departs_time' => '09:00', 'passengers' => 30,
+        'reason' => 'education', 'name' => 'Sam Carter', 'email' => 'sam@example.com',
+    ])->assertRedirect(route('quotes.received'));
+
+    $invited = Quote::with('operator')->get()->pluck('operator.email');
+    expect($invited)->toHaveCount(10)->not->toContain('near11@example.com', 'far@example.com', 'pending@example.com');
+    Mail::assertQueuedCount(10);
+    Queue::assertPushed(SendSms::class, 10);
+});
+
+test('an operator who signed up without google gets a position later', function () {
+    config(['services.google.maps_key' => 'test-key']);
+    Http::fake(['maps.googleapis.com/*' => Http::response(['status' => 'OK', 'results' => [[
+        'types' => ['postal_code'], 'geometry' => ['location' => ['lat' => 51.5, 'lng' => -0.14]],
+    ]]])]);
+    $operator = newOperator(extra: ['status' => OperatorStatus::Approved]);
+
+    app(JobInvites::class)->sendToNearby(newJourney(['pickup_lat' => 51.6, 'pickup_lng' => -0.14]));
+
+    expect($operator->refresh()->base_lat)->not->toBeNull()->and($operator->quotes()->count())->toBe(1);
+});
+
+test('without a position nobody is asked', function () {
+    newOperator(extra: ['status' => OperatorStatus::Approved]);
+
+    app(JobInvites::class)->sendToNearby(newJourney());
+
+    expect(Quote::count())->toBe(0);
+});
+
+test('the operator quotes from the job link and the customer gets the quote link', function () {
+    $journey = newJourney();
+    $first = newQuote($journey, newOperator(extra: ['status' => OperatorStatus::Approved]), ['price' => null]);
+    $second = newQuote($journey, newOperator('b@example.com', ['status' => OperatorStatus::Approved]), ['price' => null]);
+    $input = ['price' => '450', 'vehicle' => 'Coach', 'seats' => 49];
+
+    $this->get(route('bookings.show', $journey->token))
+        ->assertInertia(fn ($page) => $page->has('quotes', 0));
+    $this->post(route('bookings.accept', [$journey->token, $first->id]))->assertNotFound();
+    $this->post(route('jobs.quote', $first->token), ['price' => '0'])->assertSessionHasErrors(['price', 'vehicle', 'seats']);
+
+    $this->post(route('jobs.quote', $first->token), $input)->assertSessionHasNoErrors();
+    $this->post(route('jobs.quote', $first->token), [...$input, 'price' => '430']);
+    $this->post(route('jobs.quote', $second->token), $input);
+
+    $booking = route('bookings.show', $journey->token);
+    expect($first->refresh()->price)->toBe('430.00');
+    // One email for each quote, one text in all, nothing for a changed price.
+    Mail::assertQueuedCount(2);
+    Mail::assertQueued(Notice::class, fn (Notice $mail) => $mail->hasTo('sam@example.com') && $mail->url === $booking);
+    Queue::assertPushed(SendSms::class, 1);
+
+    $this->post(route('bookings.accept', [$journey->token, $first->id]));
+    $this->post(route('jobs.quote', $second->token), $input)->assertForbidden();
+    $this->post(route('jobs.quote', $first->token), $input)->assertForbidden();
+});
+
+test('the admin can send a job without a price', function () {
+    $this->actingAs(User::factory()->admin()->create());
+    $operator = newOperator(extra: ['status' => OperatorStatus::Approved]);
+
+    $this->post(route('admin.journeys.quotes.store', newJourney()), ['operator_id' => $operator->id, 'price' => ''])
+        ->assertSessionHasNoErrors();
+
+    expect(Quote::sole()->price)->toBeNull();
+    Mail::assertQueued(Notice::class, fn (Notice $mail) => $mail->hasTo('alex@example.com') && $mail->title === 'New job near you');
+});
+
+test('the terms and privacy pages open', function () {
+    $this->get(route('terms'))->assertOk();
+    $this->get(route('privacy'))->assertOk();
 });

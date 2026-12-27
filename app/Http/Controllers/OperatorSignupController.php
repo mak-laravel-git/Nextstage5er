@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Operator;
 use App\Rules\UkPostcode;
 use App\Services\Alerts;
+use App\Services\JobInvites;
 use App\Services\PostcodeLookup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class OperatorSignupController extends Controller
         return Inertia::render('public/operator-form');
     }
 
-    public function store(Request $request, Alerts $alerts): RedirectResponse
+    public function store(Request $request, Alerts $alerts, JobInvites $invites): RedirectResponse
     {
         $data = $request->validate([
             'company_name' => ['required', 'string', 'max:150'],
@@ -32,7 +33,7 @@ class OperatorSignupController extends Controller
 
         $data['base_postcode'] = PostcodeLookup::normalise($data['base_postcode']);
 
-        $alerts->operatorSignedUp(Operator::create($data));
+        $alerts->operatorSignedUp(Operator::create([...$data, ...$invites->position($data['base_postcode'])]));
 
         return to_route('operators.received');
     }

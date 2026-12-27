@@ -11,7 +11,9 @@ import { destroy } from '@/routes/admin/quotes';
 
 export type Quote = {
     id: number;
-    price: string;
+    price: string | null;
+    vehicle: string | null;
+    seats: number | null;
     note: string | null;
     accepted_at: string | null;
     confirmed_at: string | null;
@@ -29,7 +31,13 @@ export default function JourneyQuotes({
     operators: { id: number; company_name: string }[];
     bookingUrl: string;
 }) {
-    const form = useForm({ operator_id: '', price: '', note: '' });
+    const form = useForm({
+        operator_id: '',
+        price: '',
+        vehicle: '',
+        seats: '',
+        note: '',
+    });
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -44,7 +52,8 @@ export default function JourneyQuotes({
             <div className="border-b p-4 md:px-6">
                 <h2 className="font-medium">Quotes</h2>
                 <p className="text-sm text-muted-foreground">
-                    The customer accepts a quote on their own page:{' '}
+                    New journeys go to up to 10 approved operators within 50
+                    miles. The customer compares the quotes here:{' '}
                     <a
                         href={bookingUrl}
                         target="_blank"
@@ -63,15 +72,23 @@ export default function JourneyQuotes({
                     >
                         <div className="min-w-0">
                             <p className="font-medium">
-                                {quote.operator.company_name},{' '}
-                                {pounds(quote.price)}
+                                {[
+                                    quote.operator.company_name,
+                                    quote.price && pounds(quote.price),
+                                    quote.vehicle,
+                                    quote.seats && `${quote.seats} seats`,
+                                ]
+                                    .filter(Boolean)
+                                    .join(', ')}
                             </p>
                             <p className="text-muted-foreground">
                                 {quote.confirmed_at
                                     ? 'Confirmed by the operator'
                                     : quote.accepted_at
                                       ? 'Accepted, waiting for the operator'
-                                      : 'Waiting for the customer'}
+                                      : quote.price
+                                        ? 'Waiting for the customer'
+                                        : 'Job sent, no quote yet'}
                             </p>
                         </div>
                         <ConfirmDelete
@@ -110,7 +127,7 @@ export default function JourneyQuotes({
                     <InputError message={form.errors.operator_id} />
                 </div>
                 <Field
-                    label="Price (£)"
+                    label="Price (£), or leave empty to ask the operator"
                     name="price"
                     type="number"
                     step="0.01"
@@ -118,6 +135,22 @@ export default function JourneyQuotes({
                     value={form.data.price}
                     error={form.errors.price}
                     onValue={(value) => form.setData('price', value)}
+                />
+                <Field
+                    label="Vehicle type (optional)"
+                    name="vehicle"
+                    value={form.data.vehicle}
+                    error={form.errors.vehicle}
+                    onValue={(value) => form.setData('vehicle', value)}
+                />
+                <Field
+                    label="Number of seats (optional)"
+                    name="seats"
+                    type="number"
+                    min="1"
+                    value={form.data.seats}
+                    error={form.errors.seats}
+                    onValue={(value) => form.setData('seats', value)}
                 />
                 <Field
                     label="Note for the customer (optional)"
@@ -133,7 +166,7 @@ export default function JourneyQuotes({
                     disabled={form.processing}
                     className="justify-self-start"
                 >
-                    Add quote
+                    {form.data.price ? 'Add quote' : 'Send the job'}
                 </Button>
             </form>
         </section>

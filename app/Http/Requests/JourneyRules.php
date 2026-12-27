@@ -63,6 +63,7 @@ class JourneyRules
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'regex:/^\+?[0-9 ()-]{7,20}$/'],
+            'no_marketing' => ['sometimes', 'boolean'],
         ];
     }
 

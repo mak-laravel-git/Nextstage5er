@@ -12,14 +12,17 @@ use Illuminate\Support\Carbon;
  * One operator's price for a journey. The customer accepts it, then the operator confirms.
  *
  * @property int $id
- * @property string $price
+ * @property int $journey_id
+ * @property string|null $price Empty until the operator answers.
+ * @property string|null $vehicle
+ * @property int|null $seats
  * @property string|null $note
  * @property Carbon|null $accepted_at
  * @property Carbon|null $confirmed_at
  * @property-read Journey $journey
  * @property-read Operator $operator
  */
-#[Fillable(['operator_id', 'price', 'note', 'accepted_at', 'confirmed_at'])]
+#[Fillable(['operator_id', 'price', 'vehicle', 'seats', 'note', 'accepted_at', 'confirmed_at'])]
 class Quote extends Model
 {
     use HasLinkToken;

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\OperatorStatus;
 use App\Models\Journey;
 use App\Models\Quote;
 use App\Services\Alerts;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -21,9 +23,11 @@ class BookingController extends Controller
             'journey' => $journey->summary(),
             'past' => $journey->departs_at->isPast(),
             // Operators stay unnamed until the contact details are released.
-            'quotes' => $journey->quotes()->orderBy('price')->get()->map(fn (Quote $quote) => [
+            'quotes' => $journey->quotes()->whereNotNull('price')->orderBy('price')->get()->map(fn (Quote $quote) => [
                 'id' => $quote->id,
                 'price' => $quote->price,
+                'vehicle' => self::hideContacts($quote->vehicle),
+                'seats' => $quote->seats,
                 'note' => self::hideContacts($quote->note),
                 'accepted' => $quote->accepted_at !== null,
                 'confirmed' => $quote->confirmed_at !== null,
@@ -33,6 +37,8 @@ class BookingController extends Controller
 
     public function accept(Journey $journey, Quote $quote, Alerts $alerts): RedirectResponse
     {
+        abort_if($quote->price === null, 404);
+
         if ($journey->departs_at->isPast()) {
             throw ValidationException::withMessages(['quote' => 'The date of this journey has passed.']);
         }
@@ -57,12 +63,35 @@ class BookingController extends Controller
     {
         return Inertia::render('public/job', [
             'token' => $quote->token,
+            'open' => $this->canQuote($quote),
             'journey' => $quote->journey->summary(),
             'notes' => self::hideContacts($quote->journey->notes),
-            'price' => $quote->price,
+            'quote' => $quote->only(['price', 'vehicle', 'seats', 'note']),
             'accepted' => $quote->accepted_at !== null,
             'confirmed' => $quote->confirmed_at !== null,
         ]);
+    }
+
+    /** The operator sends a price, or changes it while the customer has not chosen yet. */
+    public function quote(Request $request, Quote $quote, Alerts $alerts): RedirectResponse
+    {
+        abort_unless($this->canQuote($quote), 403);
+
+        $data = $request->validate([
+            'price' => ['required', 'numeric', 'decimal:0,2', 'min:1', 'max:999999'],
+            'vehicle' => ['required', 'string', 'max:60'],
+            'seats' => ['required', 'integer', 'min:1', 'max:1000'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $first = $quote->price === null;
+        $quote->update($data);
+
+        if ($first) {
+            $alerts->quoteReceived($quote);
+        }
+
+        return back();
     }
 
     public function confirm(Quote $quote, Alerts $alerts): RedirectResponse
@@ -77,6 +106,13 @@ class BookingController extends Controller
         }
 
         return back();
+    }
+
+    private function canQuote(Quote $quote): bool
+    {
+        return $quote->operator->status === OperatorStatus::Approved
+            && $quote->journey->departs_at->isFuture()
+            && $quote->journey->quotes()->whereNotNull('accepted_at')->doesntExist();
     }
 
     /** Contact details stay private until the admin releases them, so they are taken out of free text. */

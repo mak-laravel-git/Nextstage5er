@@ -36,6 +36,7 @@ type Key = (typeof keys)[number];
 
 type Journey = {
     id: number;
+    no_marketing: boolean;
     stops: { address: string; postcode: string; town: string | null }[];
 } & Record<Key, string | number | null>;
 
@@ -112,7 +113,7 @@ export default function JourneyEdit({
             <Head title={`Journey ${journey.id}`} />
             <PageContainer
                 title={`Journey ${journey.id}`}
-                description={`Sent by ${journey.name}`}
+                description={`Sent by ${journey.name}. Marketing emails: ${journey.no_marketing ? 'no' : 'yes'}`}
                 actions={
                     <ConfirmDelete
                         title={`Remove journey ${journey.id}?`}
