@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { HowItWorks } from '@/components/how-it-works';
 import {
     HeroPhoto,
@@ -6,6 +6,7 @@ import {
     orangeButton,
     outlineButton,
 } from '@/components/landing';
+import SeoHead from '@/components/seo-head';
 import { useReveal } from '@/hooks/use-reveal';
 import { join as joinAsOperator } from '@/routes/operators';
 import { create as getQuotes } from '@/routes/quotes';
@@ -21,7 +22,7 @@ export default function Landing() {
 
     return (
         <div className="flex min-h-svh flex-col bg-white text-brand-navy scheme-light">
-            <Head title="Compare coach and minibus quotes" />
+            <SeoHead />
 
             <header className="mx-auto flex w-full max-w-6xl px-5 py-5">
                 <img

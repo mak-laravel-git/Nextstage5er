@@ -11,6 +11,8 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             logoUrl: string | null;
+            /** Texts for search engines, or null on private pages. */
+            seo: { title: string; description: string } | null;
             registrationEnabled: boolean;
             auth: Auth;
             sidebarOpen: boolean;

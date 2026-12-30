@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import PostcodeField from '@/components/postcode-field';
 import {
@@ -7,6 +7,7 @@ import {
     primaryButton,
 } from '@/components/public-form';
 import PublicShell from '@/components/public-shell';
+import SeoHead from '@/components/seo-head';
 import { terms } from '@/routes';
 import { store } from '@/routes/operators';
 
@@ -37,7 +38,7 @@ export default function OperatorForm() {
 
     return (
         <PublicShell>
-            <Head title="Join as an operator" />
+            <SeoHead />
 
             <div className="bg-brand-mist">
                 <div className="mx-auto max-w-2xl px-4 py-10 sm:px-5">

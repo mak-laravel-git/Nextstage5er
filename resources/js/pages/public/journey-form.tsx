@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -11,6 +11,7 @@ import {
     secondaryButton,
 } from '@/components/public-form';
 import PublicShell from '@/components/public-shell';
+import SeoHead from '@/components/seo-head';
 import { terms } from '@/routes';
 import { check, store } from '@/routes/quotes';
 
@@ -172,7 +173,7 @@ export default function JourneyForm({ reasons, reason, maxStops }: Props) {
 
     return (
         <PublicShell>
-            <Head title="Get quotes" />
+            <SeoHead />
 
             <div className="bg-brand-mist">
                 <div className="mx-auto max-w-3xl px-4 py-10 sm:px-5">

@@ -1,5 +1,5 @@
-import { Head } from '@inertiajs/react';
 import PublicShell from '@/components/public-shell';
+import SeoHead from '@/components/seo-head';
 
 /** Plain text page: a heading, a date and sections of short paragraphs. */
 export default function LegalPage({
@@ -11,7 +11,7 @@ export default function LegalPage({
 }) {
     return (
         <PublicShell>
-            <Head title={title} />
+            <SeoHead />
             <article className="mx-auto max-w-2xl px-5 py-12">
                 <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
                 <p className="mt-2 text-sm text-brand-navy/70">

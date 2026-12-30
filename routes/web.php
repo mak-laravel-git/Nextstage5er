@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\JourneyController;
 use App\Http\Controllers\OperatorDocumentController;
 use App\Http\Controllers\OperatorSignupController;
+use App\Http\Controllers\SearchEngineController;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -19,6 +20,9 @@ foreach (['terms', 'privacy'] as $page) {
         'email' => Setting::get('support_email') ?? config('mail.admin_address'),
     ]))->name($page);
 }
+
+Route::get('sitemap.xml', [SearchEngineController::class, 'sitemap'])->name('sitemap');
+Route::get('robots.txt', [SearchEngineController::class, 'robots'])->name('robots');
 
 Route::controller(JourneyController::class)->group(function () {
     Route::get('get-quotes', 'create')->name('quotes.create');

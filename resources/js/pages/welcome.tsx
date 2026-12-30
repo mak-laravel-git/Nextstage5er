@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { HowItWorks } from '@/components/how-it-works';
 import {
@@ -8,6 +8,7 @@ import {
     outlineButton as outline,
 } from '@/components/landing';
 import PublicShell from '@/components/public-shell';
+import SeoHead from '@/components/seo-head';
 import { useReveal } from '@/hooks/use-reveal';
 import { join as joinAsOperator } from '@/routes/operators';
 import { create as getQuotes } from '@/routes/quotes';
@@ -69,12 +70,7 @@ export default function Welcome() {
 
     return (
         <PublicShell>
-            <Head title="Compare coach and minibus quotes">
-                <meta
-                    name="description"
-                    content="Compare coach and minibus hire quotes from local UK operators in one place."
-                />
-            </Head>
+            <SeoHead />
 
             <section className="overflow-x-clip bg-brand-mist">
                 <div className="mx-auto max-w-6xl px-5 py-10 lg:py-14">
