@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { HowItWorks } from '@/components/how-it-works';
 import {
     HeroPhoto,
@@ -13,7 +13,8 @@ import { create as getQuotes } from '@/routes/quotes';
 
 /**
  * Standalone page for adverts. It has no menu, login or link to the website,
- * so the only ways on are the two buttons and WhatsApp.
+ * so the only ways on are the two buttons and WhatsApp. The buttons are plain
+ * links, as the forms can be on another address than this page.
  */
 export default function Landing() {
     useReveal();
@@ -44,15 +45,15 @@ export default function Landing() {
                             operators
                         </p>
                         <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                            <Link href={getQuotes()} className={orangeButton}>
+                            <a href={getQuotes.url()} className={orangeButton}>
                                 Get quotes
-                            </Link>
-                            <Link
-                                href={joinAsOperator()}
+                            </a>
+                            <a
+                                href={joinAsOperator.url()}
                                 className={`${outlineButton} border-white/50 hover:bg-white/10`}
                             >
                                 Join as an operator
-                            </Link>
+                            </a>
                         </div>
                         <HeroPhoto className="mt-10" />
                     </div>
@@ -69,9 +70,9 @@ export default function Landing() {
                     <h2 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">
                         Where is your group going?
                     </h2>
-                    <Link href={getQuotes()} className={orangeButton}>
+                    <a href={getQuotes.url()} className={orangeButton}>
                         Get quotes
-                    </Link>
+                    </a>
                 </section>
             </main>
 

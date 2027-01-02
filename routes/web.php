@@ -10,10 +10,16 @@ use App\Models\Setting;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::inertia('/', 'welcome')->name('home');
+// Standalone page for Facebook and other adverts, on its own address when there is one.
+// It has to come before the home page, which answers on every address.
+if (filled($landingHost = config('app.landing_host'))) {
+    Route::domain($landingHost)->group(fn () => Route::inertia('/', 'public/landing')->name('landing'));
+    Route::get('coach-hire', fn () => to_route('landing'));
+} else {
+    Route::inertia('coach-hire', 'public/landing')->name('landing');
+}
 
-// Standalone page for Facebook and other adverts.
-Route::inertia('coach-hire', 'public/landing')->name('landing');
+Route::inertia('/', 'welcome')->name('home');
 
 foreach (['terms', 'privacy'] as $page) {
     Route::get($page, fn () => Inertia::render("public/{$page}", [

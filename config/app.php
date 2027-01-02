@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Own address of the advert page, without https://. Empty keeps it at /coach-hire.
+    'landing_host' => env('LANDING_HOST'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
