@@ -2,6 +2,7 @@ import {
     BusFront,
     LayoutGrid,
     Route,
+    Search,
     Settings,
     UserCog,
     Users,
@@ -9,6 +10,7 @@ import {
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { index as adminJourneys } from '@/routes/admin/journeys';
 import { index as adminOperators } from '@/routes/admin/operators';
+import { edit as seoSettings } from '@/routes/admin/seo';
 import { edit as applicationSettings } from '@/routes/admin/settings';
 import { index as adminUsers } from '@/routes/admin/users';
 import { edit as profileSettings } from '@/routes/profile';
@@ -37,6 +39,7 @@ export const navigation: Record<Role, NavItem[]> = {
             icon: Route,
         },
         { title: 'Users', group: 'Manage', href: adminUsers(), icon: Users },
+        { title: 'SEO', group: 'Manage', href: seoSettings(), icon: Search },
         {
             title: 'Application settings',
             group: 'Manage',

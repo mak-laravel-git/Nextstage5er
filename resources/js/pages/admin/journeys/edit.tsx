@@ -3,6 +3,8 @@ import { Trash2 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import ConfirmDelete from '@/components/admin/confirm-delete';
 import Field, { textarea } from '@/components/admin/field';
+import JourneyQuotes from '@/components/admin/journey-quotes';
+import type { Quote } from '@/components/admin/journey-quotes';
 import InputError from '@/components/input-error';
 import PageContainer from '@/components/page-container';
 import { Button } from '@/components/ui/button';
@@ -34,15 +36,25 @@ type Key = (typeof keys)[number];
 
 type Journey = {
     id: number;
+    no_marketing: boolean;
     stops: { address: string; postcode: string; town: string | null }[];
 } & Record<Key, string | number | null>;
 
 type Props = {
     journey: Journey;
     reasons: { value: string; label: string }[];
+    quotes: Quote[];
+    operators: { id: number; company_name: string }[];
+    bookingUrl: string;
 };
 
-export default function JourneyEdit({ journey, reasons }: Props) {
+export default function JourneyEdit({
+    journey,
+    reasons,
+    quotes,
+    operators,
+    bookingUrl,
+}: Props) {
     const form = useForm({
         ...(Object.fromEntries(
             keys.map((key) => [key, String(journey[key] ?? '')]),
@@ -101,7 +113,7 @@ export default function JourneyEdit({ journey, reasons }: Props) {
             <Head title={`Journey ${journey.id}`} />
             <PageContainer
                 title={`Journey ${journey.id}`}
-                description={`Sent by ${journey.name}`}
+                description={`Sent by ${journey.name}. Marketing emails: ${journey.no_marketing ? 'no' : 'yes'}`}
                 actions={
                     <ConfirmDelete
                         title={`Remove journey ${journey.id}?`}
@@ -236,6 +248,12 @@ export default function JourneyEdit({ journey, reasons }: Props) {
                         Save changes
                     </Button>
                 </form>
+                <JourneyQuotes
+                    journeyId={journey.id}
+                    quotes={quotes}
+                    operators={operators}
+                    bookingUrl={bookingUrl}
+                />
             </PageContainer>
         </>
     );

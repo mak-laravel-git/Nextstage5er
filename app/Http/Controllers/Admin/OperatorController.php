@@ -2,19 +2,24 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\DocumentType;
 use App\Enums\OperatorStatus;
 use App\Http\Controllers\Controller;
 use App\Mail\OperatorApproved;
 use App\Models\Operator;
 use App\Rules\UkPostcode;
+use App\Services\Alerts;
+use App\Services\JobInvites;
 use App\Services\PostcodeLookup;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OperatorController extends Controller
 {
@@ -46,10 +51,13 @@ class OperatorController extends Controller
 
     public function edit(Operator $operator): Response
     {
-        return Inertia::render('admin/operators/edit', ['operator' => $operator]);
+        return Inertia::render('admin/operators/edit', [
+            'operator' => $operator,
+            'documents' => $operator->documentList(),
+        ]);
     }
 
-    public function update(Request $request, Operator $operator): RedirectResponse
+    public function update(Request $request, Operator $operator, JobInvites $invites): RedirectResponse
     {
         $data = $request->validate([
             'company_name' => ['required', 'string', 'max:150'],
@@ -64,11 +72,27 @@ class OperatorController extends Controller
 
         if (filled($data['base_postcode'] ?? null)) {
             $data['base_postcode'] = PostcodeLookup::normalise($data['base_postcode']);
+            $data = [...$data, ...$invites->position($data['base_postcode'])];
         }
 
         $operator->update($data);
 
         return $this->done('Operator saved.');
+    }
+
+    /** Emails the operator the link to their documents page again. */
+    public function requestDocuments(Operator $operator, Alerts $alerts): RedirectResponse
+    {
+        $alerts->documentsLink($operator);
+
+        return $this->done('The documents link is on its way to the operator.');
+    }
+
+    public function document(Operator $operator, DocumentType $type): StreamedResponse
+    {
+        $document = $operator->documents()->where('type', $type)->firstOrFail();
+
+        return Storage::disk('local')->download($document->path, $document->name);
     }
 
     /** Approves the operator and emails them once, on the change to approved. */
@@ -100,7 +124,12 @@ class OperatorController extends Controller
 
     public function destroy(Operator $operator): RedirectResponse
     {
+        if ($operator->quotes()->whereNotNull('accepted_at')->exists()) {
+            return $this->done('This operator has an accepted booking, so it cannot be removed.', 'error');
+        }
+
         $operator->delete();
+        Storage::disk('local')->deleteDirectory("operator-documents/{$operator->id}");
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Operator removed.']);
 

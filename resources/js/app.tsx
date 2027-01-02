@@ -16,7 +16,11 @@ const appName = () =>
     (import.meta.env.VITE_APP_NAME || 'Laravel');
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName()}` : appName()),
+    // Seo::withSiteName() follows the same rule on the server.
+    title: (title) =>
+        !title || title.includes(appName())
+            ? title || appName()
+            : `${title} - ${appName()}`,
     layout: (name) => {
         switch (true) {
             case name === 'welcome' || name.startsWith('public/'):

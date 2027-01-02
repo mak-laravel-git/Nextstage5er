@@ -21,6 +21,15 @@ class PostcodeLookup
         return strlen($compact) > 3 ? substr($compact, 0, -3).' '.substr($compact, -3) : $compact;
     }
 
+    /** Tells the customer what is wrong with a postcode that find() turned down. */
+    public static function problem(string $postcode): string
+    {
+        // UK postcodes always start with a letter, most other countries use digits.
+        return preg_match('/^\d[A-Z\d-]{3,}$/', str_replace(' ', '', self::normalise($postcode))) === 1
+            ? "We don't cover this country. Please enter a UK postcode."
+            : 'This is not a valid UK postcode.';
+    }
+
     /** @return array{valid: bool, postcode: string, town: string|null, lat: float|null, lng: float|null} */
     public function find(string $postcode): array
     {

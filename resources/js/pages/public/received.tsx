@@ -6,11 +6,11 @@ import { home } from '@/routes';
 const messages = {
     journey: {
         title: 'We have your journey',
-        text: 'Thank you. We will be in touch about your quotes using the details you gave us.',
+        text: 'Thank you. We will send your quotes to the email address you gave us.',
     },
     operator: {
         title: 'Application received',
-        text: 'Thank you. We will call or email you within 2 business days.',
+        text: 'Thank you. We have emailed you a link to upload your documents. We will call or email you within 2 business days.',
     },
 };
 

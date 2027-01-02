@@ -115,4 +115,7 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    // Gets the alerts about new operators and their documents.
+    'admin_address' => env('MAIL_ADMIN_ADDRESS', 'info@coachhirehub.co.uk'),
+
 ];

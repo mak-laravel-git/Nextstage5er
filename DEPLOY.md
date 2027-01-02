@@ -11,7 +11,7 @@ source has **Auto Deploy** on (application → Advanced).
 ## 1. Before you start
 
 - Push the project to a **private** GitHub repository.
-- Point the DNS `A` record of `coachhirehub.co.uk` (and `www`) to the VPS IP address.
+- Point the DNS `A` record of `coachhirehub.co.uk` (and `www`, `quotes`) to the VPS IP address.
 
 ## 2. Database
 
@@ -22,14 +22,14 @@ database name, user and password shown on its page. Turn on scheduled backups th
 
 **+ New → Private Repository**, choose the repo and branch, then set:
 
-| Setting       | Value                        |
-| ------------- | ---------------------------- |
-| Build Pack    | Dockerfile                   |
-| Ports Exposes | `8080`                       |
-| Domains       | `https://coachhirehub.co.uk` |
+| Setting       | Value                                                          |
+| ------------- | -------------------------------------------------------------- |
+| Build Pack    | Dockerfile                                                     |
+| Ports Exposes | `8080`                                                         |
+| Domains       | `https://coachhirehub.co.uk,https://quotes.coachhirehub.co.uk` |
 
-**Persistent Storage:** add a volume with destination path `/var/www/html/storage/app`
-(uploaded logos live there).
+**Persistent Storage:** add a volume with destination path `/var/www/storage`
+(uploaded logos and operator documents live there).
 
 ## 4. Environment variables
 
@@ -37,6 +37,8 @@ database name, user and password shown on its page. Turn on scheduled backups th
 APP_NAME="Coach Hire Hub"
 # APP_KEY is optional: one is generated on first start and kept on the volume.
 APP_URL=https://coachhirehub.co.uk
+# Advert page on its own address. Add the DNS record and the domain in Coolify first.
+LANDING_HOST=quotes.coachhirehub.co.uk
 
 DB_CONNECTION=mysql
 DB_HOST=                      # internal host of the Coolify database
@@ -52,6 +54,12 @@ MAIL_SCHEME=smtps
 MAIL_USERNAME=
 MAIL_PASSWORD=
 MAIL_FROM_ADDRESS=            # a mailbox on your domain
+
+MAIL_ADMIN_ADDRESS=info@coachhirehub.co.uk  # gets the new operator alerts
+
+TWILIO_ACCOUNT_SID=           # leave the Twilio values empty to send emails only
+TWILIO_AUTH_TOKEN=
+TWILIO_FROM=CoachHire         # up to 11 characters, or a Twilio number
 
 GOOGLE_MAPS_API_KEY=          # Geocoding API, restricted to the VPS IP
 ```

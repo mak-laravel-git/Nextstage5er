@@ -9,11 +9,16 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
-beforeEach(fn () => config(['services.google.maps_key' => null]));
+beforeEach(function () {
+    config(['services.google.maps_key' => null]);
+    // Removing an operator deletes files, so never touch the real disk.
+    Storage::fake('local');
+});
 
 function journeyInput(array $overrides = []): array
 {
@@ -74,6 +79,19 @@ test('journey mistakes are reported', function (array $input, string $field) {
     'no email' => [['email' => ''], 'email'],
 ]);
 
+test('the customer can say no to marketing emails', function () {
+    $this->post(route('quotes.store'), journeyInput());
+    $this->post(route('quotes.store'), journeyInput(['no_marketing' => true]));
+    [$yes, $no] = Journey::orderBy('id')->get();
+
+    expect($yes->no_marketing)->toBeFalse()->and($no->no_marketing)->toBeTrue();
+
+    // Saving the journey as admin leaves the choice alone.
+    $this->actingAs(User::factory()->admin()->create())
+        ->put(route('admin.journeys.update', $no), journeyInput())->assertSessionHasNoErrors();
+    expect($no->refresh()->no_marketing)->toBeTrue();
+});
+
 test('each step is checked on its own', function () {
     $this->post(route('quotes.check', ['step' => 'journey']), journeyInput(['name' => '', 'email' => '']))
         ->assertSessionHasNoErrors();
@@ -93,8 +111,23 @@ test('the postcode check returns the town from google maps', function () {
     ])]);
 
     $this->getJson(route('postcode.check', ['postcode' => 'sw1a 1aa']))
-        ->assertExactJson(['valid' => true, 'postcode' => 'SW1A 1AA', 'town' => 'London']);
+        ->assertExactJson(['valid' => true, 'postcode' => 'SW1A 1AA', 'town' => 'London', 'message' => null]);
 });
+
+test('a refused postcode says why', function (string $postcode, string $message) {
+    $this->getJson(route('postcode.check', ['postcode' => $postcode]))
+        ->assertJsonPath('valid', false)
+        ->assertJsonPath('message', $message);
+
+    $this->post(route('quotes.store'), journeyInput(['pickup_postcode' => $postcode]))
+        ->assertSessionHasErrors(['pickup_postcode' => $message]);
+})->with([
+    'Bangladesh' => ['1212', "We don't cover this country. Please enter a UK postcode."],
+    'United States' => ['90210-1234', "We don't cover this country. Please enter a UK postcode."],
+    'Netherlands' => ['1012 AB', "We don't cover this country. Please enter a UK postcode."],
+    'mistyped' => ['SW1A 1A', 'This is not a valid UK postcode.'],
+    'too short to tell' => ['12', 'This is not a valid UK postcode.'],
+]);
 
 test('a postcode google does not know is rejected', function () {
     config(['services.google.maps_key' => 'test-key']);

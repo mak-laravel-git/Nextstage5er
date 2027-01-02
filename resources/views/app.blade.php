@@ -34,12 +34,25 @@
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-        {{-- Link preview. Facebook does not run JavaScript, so this cannot live in the React pages. --}}
+        {{-- Search results and link previews. Not every crawler runs JavaScript, so this cannot live in the React pages alone. --}}
+        @php($seo = $page['props']['seo'] ?? null)
+        @if ($seo)
+            <link rel="canonical" href="{{ $seo['canonical'] }}">
+        @else
+            <meta name="robots" content="noindex">
+        @endif
+        @if ($verification = \App\Models\Setting::get('google_verification'))
+            <meta name="google-site-verification" content="{{ $verification }}">
+        @endif
+        @if (request()->routeIs('home'))
+            <script type="application/ld+json">{!! json_encode(\App\Services\Seo::business(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+        @endif
+
         <meta property="og:type" content="website">
         <meta property="og:site_name" content="{{ config('app.name') }}">
-        <meta property="og:title" content="Compare coach and minibus quotes in one place">
-        <meta property="og:description" content="Tell us your journey once and get quotes from local UK operators.">
-        <meta property="og:url" content="{{ url()->current() }}">
+        <meta property="og:title" content="{{ $seo['title'] ?? config('app.name') }}">
+        <meta property="og:description" content="{{ $seo['description'] ?? 'Tell us your journey once and get quotes from local UK operators.' }}">
+        <meta property="og:url" content="{{ $seo['canonical'] ?? url()->current() }}">
         <meta property="og:image" content="{{ asset('images/brand/share.jpg') }}">
         <meta property="og:image:width" content="1200">
         <meta property="og:image:height" content="630">
@@ -50,7 +63,10 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            <title>{{ $seo['title'] ?? config('app.name', 'Laravel') }}</title>
+            @if ($seo)
+                <meta name="description" content="{{ $seo['description'] }}" data-inertia="description">
+            @endif
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

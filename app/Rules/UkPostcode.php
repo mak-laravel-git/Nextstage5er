@@ -10,8 +10,10 @@ class UkPostcode implements ValidationRule
 {
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (! is_string($value) || ! app(PostcodeLookup::class)->find($value)['valid']) {
-            $fail('Enter a real UK postcode.');
+        $value = is_string($value) ? $value : '';
+
+        if (! app(PostcodeLookup::class)->find($value)['valid']) {
+            $fail(PostcodeLookup::problem($value));
         }
     }
 }

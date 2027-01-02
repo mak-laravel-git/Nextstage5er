@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Setting;
+use App\Services\Seo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Middleware;
@@ -41,6 +42,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'logoUrl' => ($logo = Setting::get('logo_path')) ? Storage::disk('public')->url($logo) : null,
+            'seo' => Seo::forRequest($request),
             'registrationEnabled' => Setting::allowsRegistration(),
             'auth' => [
                 'user' => $request->user(),

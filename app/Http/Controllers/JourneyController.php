@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\JourneyReason;
 use App\Http\Requests\JourneyRules;
 use App\Models\Journey;
+use App\Services\JobInvites;
 use App\Services\PostcodeLookup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -38,10 +39,15 @@ class JourneyController extends Controller
     {
         $found = $lookup->find((string) $request->string('postcode')->limit(10, ''));
 
-        return response()->json(['valid' => $found['valid'], 'postcode' => $found['postcode'], 'town' => $found['town']]);
+        return response()->json([
+            'valid' => $found['valid'],
+            'postcode' => $found['postcode'],
+            'town' => $found['town'],
+            'message' => $found['valid'] ? null : PostcodeLookup::problem($found['postcode']),
+        ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, JobInvites $invites): RedirectResponse
     {
         $data = $request->validate(
             [...JourneyRules::journey($request), ...JourneyRules::contact()],
@@ -49,7 +55,10 @@ class JourneyController extends Controller
             JourneyRules::attributeNames(),
         );
 
-        Journey::create(JourneyRules::attributes($data));
+        $journey = Journey::create(JourneyRules::attributes($data));
+
+        // After the response, so the customer does not wait for it.
+        defer(fn () => $invites->sendToNearby($journey));
 
         return to_route('quotes.received');
     }

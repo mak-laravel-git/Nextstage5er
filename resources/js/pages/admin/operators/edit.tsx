@@ -2,6 +2,8 @@ import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import ConfirmDelete from '@/components/admin/confirm-delete';
 import Field from '@/components/admin/field';
+import OperatorDocuments from '@/components/admin/operator-documents';
+import type { OperatorDocument } from '@/components/admin/operator-documents';
 import StatusBadge from '@/components/admin/status-badge';
 import type { OperatorStatus } from '@/components/admin/status-badge';
 import PageContainer from '@/components/page-container';
@@ -25,9 +27,16 @@ type Operator = {
     base_postcode: string | null;
     admin_notes: string | null;
     status: OperatorStatus;
+    documents_sent_at: string | null;
 };
 
-export default function OperatorEdit({ operator }: { operator: Operator }) {
+export default function OperatorEdit({
+    operator,
+    documents,
+}: {
+    operator: Operator;
+    documents: OperatorDocument[];
+}) {
     const form = useForm({
         company_name: operator.company_name,
         contact_name: operator.contact_name,
@@ -116,6 +125,7 @@ export default function OperatorEdit({ operator }: { operator: Operator }) {
                         Save changes
                     </Button>
                 </form>
+                <OperatorDocuments operator={operator} documents={documents} />
             </PageContainer>
         </>
     );
